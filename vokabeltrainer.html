@@ -1,0 +1,5161 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VokabelStudio – Karteikarten &amp; Smart Foto-Import</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root {
+      --bg-app: #090a0c;
+      --bg-header: rgba(18, 19, 22, 0.76);
+      --bg-card: rgba(255, 255, 255, 0.13);
+      --bg-card-inner: rgba(255, 255, 255, 0.065);
+      --bg-hover: rgba(255, 255, 255, 0.19);
+      --border: rgba(255, 255, 255, 0.17);
+      --border-strong: rgba(255, 255, 255, 0.25);
+      --text-main: #fafafa;
+      --text-muted: #d0d1d3;
+      --text-dim: #a7a9ac;
+      --accent: #c7c9cc;
+      --accent-hover: #f0f1f2;
+      --accent-soft: rgba(255, 255, 255, 0.14);
+      --accent-border: rgba(255, 255, 255, 0.28);
+      --cta-orange: #d0d2d5;
+      --cta-orange-hover: #f2f3f4;
+      --danger: #c84444;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+      --app-switcher-menu-bg: #242629;
+      --app-switcher-active-bg: rgba(255, 255, 255, 0.14);
+      --vt-bg: #121312;
+      --vt-bg-elevated: #191b19;
+      --vt-surface: #212421;
+      --vt-surface-hover: #292d29;
+      --vt-card: #191b19;
+      --vt-card-back: #141614;
+      --vt-border: #2a2e2a;
+      --vt-border-strong: #373c37;
+      --vt-text: #edf1ed;
+      --vt-text-muted: #98a098;
+      --vt-text-dim: #6f776f;
+      --vt-primary: #2e8555;
+      --vt-primary-hover: #369962;
+      --vt-primary-soft: rgba(46, 133, 85, 0.16);
+      --vt-orange: #c9522e;
+      --vt-orange-bg: rgba(201, 82, 46, 0.16);
+      --vt-green: #2e8555;
+      --vt-green-bright: #54c785;
+      --vt-green-bg: rgba(46, 133, 85, 0.18);
+      --vt-gold: #c99b45;
+      --vt-warn-bg: rgba(234, 179, 8, 0.26);
+      --vt-warn-border: #eab308;
+      --vt-warn-text: #fde047;
+      --vt-danger: #c84444;
+      --vt-radius-lg: 18px;
+      --vt-radius-md: 14px;
+      --vt-radius-sm: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      --vt-bg: var(--bg-app);
+      --vt-bg-elevated: var(--bg-card);
+      --vt-surface: var(--bg-hover);
+      --vt-surface-hover: var(--bg-hover);
+      --vt-card: var(--bg-card);
+      --vt-card-back: var(--bg-card-inner);
+      --vt-border: var(--border);
+      --vt-border-strong: var(--border-strong);
+      --vt-text: var(--text-main);
+      --vt-text-muted: var(--text-muted);
+      --vt-text-dim: var(--text-dim);
+      --vt-primary: var(--accent);
+      --vt-primary-hover: var(--accent-hover);
+      --vt-primary-soft: var(--accent-soft);
+      --vt-orange: var(--cta-orange);
+      --vt-orange-bg: var(--accent-soft);
+      --vt-green: var(--accent);
+      --vt-green-bright: var(--accent);
+      --vt-green-bg: var(--accent-soft);
+      --vt-gold: #c99b45;
+      --vt-danger: var(--danger);
+      --vt-radius-lg: var(--radius-lg);
+      --vt-radius-md: var(--radius-md);
+      --vt-radius-sm: var(--radius-sm);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background-color: var(--vt-bg);
+      color: var(--vt-text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--border);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+    }
+
+    header.hidden {
+      display: none;
+    }
+
+    .nav-container {
+      width: 100%;
+      max-width: 1240px;
+      height: 62px;
+      margin: 0 auto;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      border: 0;
+      background: none;
+      color: var(--text-main);
+      font: inherit;
+      font-size: 1.12rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      border: 1px solid var(--accent-border);
+      border-radius: 9px;
+      background: var(--accent-soft);
+      color: var(--vt-green-bright);
+    }
+
+    .brand-sub {
+      color: var(--vt-green-bright);
+      font-size: 0.82rem;
+      font-weight: 500;
+    }
+
+    .nav-menu {
+      display: flex;
+      align-items: center;
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      justify-content: flex-end;
+    }
+
+    .vt-main-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      height: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .vt-main-nav::-webkit-scrollbar {
+      display: none;
+    }
+
+    .nav-tab {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 100%;
+      padding: 0 12px;
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font: inherit;
+      font-size: 0.92rem;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: color 0.2s ease;
+    }
+
+    .nav-tab:hover,
+    .nav-tab.active {
+      color: var(--text-main);
+    }
+
+    .nav-tab.active {
+      font-weight: 600;
+    }
+
+    .nav-tab.active::after {
+      position: absolute;
+      right: 10px;
+      bottom: 0;
+      left: 10px;
+      height: 3px;
+      border-radius: 3px 3px 0 0;
+      background: var(--cta-orange);
+      content: "";
+    }
+
+    #appSwitcher {
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    #appSwitcherBtn {
+      width: 40px;
+      height: 40px;
+      display: inline-grid;
+      place-items: center;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      background: var(--bg-card-inner);
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    #appMenu {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      z-index: 120;
+      display: none;
+      width: 215px;
+      padding: 6px;
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      background: var(--app-switcher-menu-bg);
+      color: var(--text-main);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    #appMenu.open {
+      display: block;
+    }
+
+    #appMenu a {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      color: var(--text-main);
+      font-size: 0.92rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    #appMenu a[aria-current="page"] {
+      background: var(--app-switcher-active-bg);
+    }
+
+    .vt-svg {
+      width: 1.15em;
+      height: 1.15em;
+      display: inline-block;
+      flex-shrink: 0;
+      vertical-align: -0.18em;
+    }
+
+    .vt-svg-lg {
+      width: 1.45rem;
+      height: 1.45rem;
+    }
+
+    .vt-svg-xl {
+      width: 2.2rem;
+      height: 2.2rem;
+    }
+
+    .vt-summary-icon,
+    .vt-scanner-upload-icon {
+      display: flex;
+      justify-content: center;
+      color: var(--vt-green-bright);
+      margin-bottom: 8px;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .vt-app {
+      width: 100%;
+      max-width: 920px;
+      margin: 0 auto;
+      min-height: calc(100vh - 62px);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      background: transparent;
+    }
+
+    .vt-screen {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      padding: 16px 18px 36px;
+      animation: vtFadeIn 0.2s ease;
+    }
+
+    .vt-screen.active {
+      display: flex;
+    }
+
+    .vt-screen.vt-fullscreen-mode {
+      padding-bottom: 24px;
+    }
+
+    @keyframes vtFadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==================== HEADER & NAVIGATION ==================== */
+    .vt-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 46px;
+      margin-bottom: 14px;
+    }
+
+    .vt-page-title {
+      font-size: 1.65rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .vt-subtitle {
+      font-size: 0.85rem;
+      color: var(--vt-text-muted);
+    }
+
+    .vt-icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--vt-text);
+      font-size: 1.25rem;
+      display: inline-grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.12s, border-color 0.15s;
+      flex-shrink: 0;
+    }
+
+    .vt-icon-btn:hover {
+      background: var(--vt-surface);
+      border-color: var(--vt-border);
+    }
+
+    .vt-icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    .vt-icon-btn:disabled {
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    /* Photo Import Quick Banner */
+    .vt-photo-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: linear-gradient(135deg, rgba(46, 133, 85, 0.24), rgba(24, 174, 121, 0.14));
+      border: 1.5px solid rgba(46, 133, 85, 0.48);
+      border-radius: var(--vt-radius-md);
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      cursor: pointer;
+      text-align: left;
+      color: var(--vt-text);
+      transition: transform 0.14s, border-color 0.15s, background 0.15s;
+    }
+
+    .vt-photo-banner:hover {
+      border-color: var(--vt-green-bright);
+      transform: translateY(-1px);
+    }
+
+    .vt-badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--vt-green-bg);
+      color: var(--vt-text);
+      border: 1px solid rgba(84, 199, 133, 0.3);
+      white-space: nowrap;
+    }
+
+    .vt-badge-pill.warn {
+      background: var(--vt-warn-bg);
+      color: var(--vt-warn-text);
+      border-color: rgba(234, 179, 8, 0.5);
+    }
+
+    /* ==================== LIBRARY LIST ==================== */
+    .vt-group-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--vt-text-muted);
+      margin: 10px 0 10px;
+    }
+
+    .vt-set-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .vt-set-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--vt-bg-elevated);
+      border: 1px solid var(--vt-border);
+      border-radius: var(--vt-radius-md);
+      padding: 14px;
+      cursor: pointer;
+      text-align: left;
+      color: var(--vt-text);
+      transition: background 0.15s, transform 0.12s, border-color 0.15s;
+    }
+
+    .vt-set-item:hover {
+      background: var(--vt-surface);
+      border-color: var(--vt-border-strong);
+    }
+
+    .vt-set-item:active {
+      transform: scale(0.99);
+    }
+
+    .vt-set-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--vt-surface);
+      border: 1px solid var(--vt-border);
+      display: grid;
+      place-items: center;
+      color: var(--vt-green-bright);
+      font-size: 1.25rem;
+      flex-shrink: 0;
+    }
+
+    .vt-set-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .vt-set-title {
+      font-weight: 700;
+      font-size: 1rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .vt-set-meta {
+      font-size: 0.82rem;
+      color: var(--vt-text-muted);
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .vt-progress-mini {
+      width: 58px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--vt-surface);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .vt-progress-mini > span {
+      display: block;
+      height: 100%;
+      background: var(--vt-green-bright);
+      border-radius: inherit;
+      transition: width 0.25s ease;
+    }
+
+    /* ==================== BUTTONS & FORMS ==================== */
+    .vt-btn {
+      border: 1px solid var(--vt-border-strong);
+      background: var(--vt-surface);
+      color: var(--vt-text);
+      border-radius: var(--vt-radius-sm);
+      padding: 10px 15px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: background 0.15s, border-color 0.15s, transform 0.12s;
+    }
+
+    .vt-btn:hover {
+      background: var(--vt-surface-hover);
+    }
+
+    .vt-btn:active {
+      transform: scale(0.985);
+    }
+
+    .vt-btn:disabled {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    .vt-btn-primary {
+      background: var(--vt-primary);
+      border-color: var(--vt-primary-hover);
+      color: #ffffff;
+    }
+
+    .vt-btn-primary:hover {
+      background: var(--vt-primary-hover);
+    }
+
+    .vt-btn-orange {
+      background: var(--vt-orange);
+      border-color: var(--cta-orange-hover);
+      color: #ffffff;
+    }
+
+    .vt-btn-danger {
+      background: rgba(200, 68, 68, 0.15);
+      border-color: rgba(200, 68, 68, 0.45);
+      color: var(--vt-text);
+    }
+
+    .vt-btn-sm {
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      border-radius: 8px;
+    }
+
+    .vt-card-box {
+      background: var(--vt-bg-elevated);
+      border: 1px solid var(--vt-border);
+      border-radius: var(--vt-radius-md);
+      padding: 15px;
+      margin-bottom: 14px;
+    }
+
+    .scanner-card {
+      background: var(--vt-bg-elevated);
+      border: 1px solid var(--vt-border);
+      border-radius: var(--vt-radius-md);
+      padding: 15px;
+      margin-bottom: 14px;
+    }
+
+    .scanner-card h3 {
+      margin-bottom: 10px;
+      font-size: 1rem;
+    }
+
+    .upload-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .upload-btn {
+      display: inline-flex;
+      align-items: center;
+      min-height: 40px;
+      padding: 8px 12px;
+      border: 1px solid var(--vt-border-strong);
+      border-radius: var(--vt-radius-sm);
+      background: var(--vt-card-back);
+      color: var(--vt-text);
+      cursor: pointer;
+      font-size: 0.88rem;
+    }
+
+    .scanner-privacy-note,
+    .status-text {
+      color: var(--vt-text-muted);
+      font-size: 0.82rem;
+      margin-bottom: 10px;
+    }
+
+    .status-text.is-error {
+      color: var(--vt-danger);
+    }
+
+    .preview-item {
+      border: 1px solid var(--vt-border);
+      padding: 10px;
+      margin-bottom: 8px;
+      border-radius: var(--vt-radius-sm);
+    }
+
+    .preview-item-main {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .preview-item-main strong {
+      overflow-wrap: anywhere;
+    }
+
+    .preview-item-extra {
+      display: block;
+      margin-top: 5px;
+      color: var(--vt-text-muted);
+      font-size: 0.8rem;
+      overflow-wrap: anywhere;
+    }
+
+    .vt-label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--vt-text-muted);
+      margin-bottom: 6px;
+    }
+
+    .vt-input, .vt-select, .vt-textarea {
+      width: 100%;
+      background: var(--vt-card-back);
+      border: 1px solid var(--vt-border-strong);
+      color: var(--vt-text);
+      border-radius: var(--vt-radius-sm);
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.94rem;
+      outline: none;
+    }
+
+    .vt-input:focus, .vt-select:focus, .vt-textarea:focus {
+      border-color: var(--vt-primary-hover);
+    }
+
+    /* ==================== SET DETAIL & STUDY MODES ==================== */
+    .vt-mode-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .vt-mode-card {
+      background: var(--vt-bg-elevated);
+      border: 1px solid var(--vt-border);
+      border-radius: var(--vt-radius-md);
+      padding: 13px 10px;
+      color: var(--vt-text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      transition: border-color 0.15s, background 0.15s, transform 0.12s;
+    }
+
+    .vt-mode-card:hover {
+      background: var(--vt-surface);
+      border-color: var(--vt-primary);
+      transform: translateY(-1px);
+    }
+
+    .vt-mode-card span.icon {
+      font-size: 1.4rem;
+    }
+
+    /* 3D Flashcard */
+    .vt-flashcard-stage {
+      perspective: 1100px;
+      position: relative;
+      width: 100%;
+      max-width: 720px;
+      margin: 10px auto 16px;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 360px;
+    }
+
+    .vt-flashcard {
+      width: 100%;
+      max-width: 540px;
+      height: clamp(360px, 58vh, 560px);
+      position: relative;
+      transform-style: preserve-3d;
+      transform: translateX(var(--swipe-x, 0px)) rotateZ(var(--swipe-rotation, 0deg));
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .vt-flashcard.flipped {
+      transform: translateX(var(--swipe-x, 0px)) rotateZ(var(--swipe-rotation, 0deg)) rotateY(180deg);
+    }
+
+    .vt-flashcard.dragging {
+      transition: none;
+    }
+
+    .vt-flashcard-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      background: var(--vt-bg-elevated);
+      border: 1.5px solid var(--vt-border-strong);
+      border-radius: var(--vt-radius-lg);
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+      overflow: hidden;
+    }
+
+    .vt-flashcard-back {
+      transform: rotateY(180deg);
+      background: var(--vt-card-back);
+      border-color: var(--vt-primary);
+    }
+
+    .vt-flashcard-word {
+      font-size: 1.7rem;
+      font-weight: 800;
+      line-height: 1.3;
+      word-break: break-word;
+      margin: auto 0;
+    }
+
+    .vt-study-statuses {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      margin: 4px 0 8px;
+    }
+
+    .vt-study-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border: 1px solid var(--vt-border);
+      border-radius: 999px;
+      color: var(--vt-text);
+      font-size: 0.8rem;
+      font-weight: 700;
+      position: relative;
+      overflow: hidden;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .vt-study-statuses .vt-study-status {
+      min-width: 0;
+    }
+
+    .vt-study-status-count {
+      min-width: 1.4em;
+      color: var(--vt-text);
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .vt-study-status-delta {
+      display: none;
+      min-width: 1.4em;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .vt-study-status.is-flashing {
+      color: var(--vt-text);
+    }
+
+    .vt-study-status.is-flashing .vt-study-status-count {
+      display: none;
+    }
+
+    .vt-study-status.is-flashing .vt-study-status-delta {
+      display: inline;
+    }
+
+    .vt-study-status-learning {
+      border-color: var(--vt-orange);
+      background: var(--vt-orange-bg);
+    }
+
+    .vt-study-status-known {
+      border-color: var(--vt-green-bright);
+      background: var(--vt-green-bg);
+    }
+
+    .vt-flashcard-tools {
+      display: flex;
+      width: 100%;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .vt-flashcard-star.active {
+      color: #fbbf24;
+      border-color: rgba(251, 191, 36, 0.5);
+      background: rgba(251, 191, 36, 0.12);
+    }
+
+    .vt-flashcard-star.active .vt-svg {
+      fill: currentColor;
+    }
+
+    .vt-flashcard-word {
+      max-width: 100%;
+      padding: 8px;
+    }
+
+    .vt-study-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: auto;
+    }
+
+    .vt-study-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      max-width: 540px;
+      width: 100%;
+      margin: 12px auto 0;
+    }
+
+    .vt-study-control {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 40px;
+      padding: 7px 12px;
+      border: 1px solid var(--vt-border);
+      border-radius: 10px;
+      background: var(--vt-bg-elevated);
+      color: var(--vt-text);
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .vt-study-control-icon {
+      font-size: 1rem;
+    }
+
+    .vt-study-status-learning.is-flashing {
+      border-color: var(--vt-orange);
+      background: var(--vt-surface-hover);
+    }
+
+    .vt-study-status-known.is-flashing {
+      border-color: var(--vt-green-bright);
+      background: var(--vt-surface-hover);
+    }
+
+    .vt-settings-wrap {
+      position: relative;
+    }
+
+    .vt-flashcard-topbar {
+      position: relative;
+    }
+
+    .vt-flashcard-topbar #fcCounter {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    .vt-settings-popover {
+      display: none;
+      position: absolute;
+      z-index: 20;
+      top: calc(100% + 6px);
+      right: 0;
+      width: min(270px, calc(100vw - 36px));
+      padding: 7px;
+      border: 1px solid var(--vt-border-strong);
+      border-radius: 14px;
+      background: var(--vt-bg-elevated);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+    }
+
+    .vt-settings-popover.open {
+      display: grid;
+      gap: 4px;
+    }
+
+    .vt-settings-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 42px;
+      padding: 9px 10px;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--vt-text);
+      font: inherit;
+      font-size: 0.84rem;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .vt-settings-option:hover,
+    .vt-settings-option[aria-pressed="true"] {
+      background: var(--vt-primary-soft);
+    }
+
+    .vt-flashcard-stack {
+      position: relative;
+      width: 100%;
+      max-width: 540px;
+      height: clamp(360px, 58vh, 560px);
+    }
+
+    .vt-flashcard-stack > .vt-flashcard {
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      z-index: 1;
+    }
+
+    .vt-flashcard-preview {
+      position: absolute;
+      z-index: 0;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      padding: 24px;
+      border: 1px solid var(--vt-border);
+      border-radius: var(--vt-radius-lg);
+      background: var(--vt-surface);
+      color: var(--vt-text-dim);
+      text-align: center;
+      transform: translateY(13px) scale(0.96);
+      overflow: hidden;
+    }
+
+    .vt-flashcard-preview-label {
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--vt-text);
+    }
+
+    .vt-flashcard-preview-word {
+      max-width: 100%;
+      font-size: 1.15rem;
+      font-weight: 700;
+      opacity: 0.7;
+      overflow-wrap: anywhere;
+    }
+
+    .vt-flashcard.swipe-left .vt-flashcard-face {
+      border-color: var(--vt-orange);
+      box-shadow: 0 0 0 3px var(--vt-orange-bg), 0 12px 30px rgba(0, 0, 0, 0.28);
+    }
+
+    .vt-flashcard.swipe-right .vt-flashcard-face {
+      border-color: var(--vt-green-bright);
+      box-shadow: 0 0 0 3px var(--vt-green-bg), 0 12px 30px rgba(0, 0, 0, 0.28);
+    }
+
+    .vt-flashcard-reaction {
+      position: absolute;
+      z-index: 3;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      border-radius: var(--vt-radius-lg);
+      font-size: clamp(1.2rem, 4vw, 1.75rem);
+      font-weight: 900;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.08s linear;
+    }
+
+    .vt-flashcard-reaction.learning {
+      color: var(--vt-orange);
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.72);
+    }
+
+    .vt-flashcard-reaction.easy {
+      color: var(--vt-green-bright);
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.72);
+    }
+
+    .vt-flashcard.exit-left {
+      opacity: 0;
+      transform: translateX(-130%) rotateZ(-18deg);
+      transition: transform 0.28s ease, opacity 0.28s ease;
+      pointer-events: none;
+    }
+
+    .vt-flashcard.flipped.exit-left {
+      transform: translateX(-130%) rotateZ(-18deg) rotateY(180deg);
+    }
+
+    .vt-flashcard.exit-right {
+      opacity: 0;
+      transform: translateX(130%) rotateZ(18deg);
+      transition: transform 0.28s ease, opacity 0.28s ease;
+      pointer-events: none;
+    }
+
+    .vt-flashcard.flipped.exit-right {
+      transform: translateX(130%) rotateZ(18deg) rotateY(180deg);
+    }
+
+    .vt-flashcard-tools {
+      justify-content: flex-end;
+    }
+
+    .vt-study-actions .vt-btn {
+      min-height: 42px;
+      padding: 9px 12px !important;
+      opacity: 1;
+      font-size: 0.86rem;
+    }
+
+    .vt-study-actions .vt-btn.vt-btn-orange {
+      border-color: var(--vt-orange);
+      background: var(--vt-orange-bg);
+      color: var(--vt-text);
+    }
+
+    .vt-study-actions .vt-btn.vt-btn-primary {
+      border-color: var(--vt-primary);
+      background: var(--vt-primary-soft);
+      color: var(--vt-text);
+    }
+
+    .vt-study-actions .vt-btn.vt-btn-orange:hover {
+      background: var(--vt-surface-hover);
+      color: var(--vt-text);
+      opacity: 1;
+    }
+
+    .vt-study-actions .vt-btn.vt-btn-primary:hover {
+      background: var(--vt-surface-hover);
+      color: var(--vt-text);
+      opacity: 1;
+    }
+
+    .vt-study-controls {
+      margin-top: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .vt-flashcard-stage {
+        min-height: 340px;
+      }
+
+      .vt-flashcard {
+        height: clamp(340px, 54vh, 460px);
+      }
+
+      .vt-flashcard-stack {
+        height: clamp(340px, 54vh, 460px);
+      }
+
+      .vt-study-statuses {
+        gap: 6px;
+      }
+
+      .vt-study-status {
+        gap: 5px;
+        padding: 6px 9px;
+        font-size: 0.74rem;
+      }
+
+      .vt-study-control {
+        min-height: 38px;
+        padding: 6px 9px;
+      }
+
+    }
+
+    .vt-study-progress-bar {
+      height: 7px;
+      background: var(--vt-surface);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .vt-study-progress-bar > div {
+      height: 100%;
+      background: var(--vt-green-bright);
+      transition: width 0.22s ease;
+    }
+
+    /* Word rows in Set Detail */
+    .vt-word-row {
+      background: var(--vt-bg-elevated);
+      border: 1px solid var(--vt-border);
+      border-radius: var(--vt-radius-sm);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .vt-word-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .vt-word-term {
+      font-weight: 700;
+      font-size: 0.94rem;
+      word-break: break-word;
+    }
+
+    .vt-word-def {
+      color: var(--vt-text-muted);
+      font-size: 0.92rem;
+      word-break: break-word;
+    }
+
+    /* Match Game Grid */
+    .vt-match-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .vt-match-tile {
+      min-height: 68px;
+      background: var(--vt-bg-elevated);
+      border: 1.5px solid var(--vt-border-strong);
+      border-radius: var(--vt-radius-md);
+      padding: 10px 12px;
+      color: var(--vt-text);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      transition: transform 0.12s, border-color 0.15s, background 0.15s, opacity 0.2s;
+    }
+
+    .vt-match-tile.selected {
+      border-color: var(--vt-green-bright);
+      background: var(--vt-primary-soft);
+    }
+
+    .vt-match-tile.wrong {
+      border-color: var(--vt-danger);
+      background: rgba(200, 68, 68, 0.22);
+    }
+
+    .vt-match-tile.matched {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.92);
+    }
+
+    /* ==================== CLIENT-SIDE SMART PHOTO SCANNER ==================== */
+    .vt-dropzone {
+      border: 2px dashed var(--vt-border-strong);
+      background: var(--vt-bg-elevated);
+      border-radius: var(--vt-radius-lg);
+      padding: 28px 18px;
+      text-align: center;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .vt-dropzone.dragover {
+      border-color: var(--vt-green-bright);
+      background: var(--vt-primary-soft);
+    }
+
+    .vt-cropper-wrap {
+      position: relative;
+      width: 100%;
+      background: #0b0c0b;
+      border: 1.5px solid var(--vt-border-strong);
+      border-radius: var(--vt-radius-md);
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .vt-cropper-wrap canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      cursor: crosshair;
+    }
+
+    .vt-toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin: 10px 0;
+    }
+
+    .vt-ocr-progress {
+      background: var(--vt-bg-elevated);
+      border: 1px solid var(--vt-primary);
+      border-radius: var(--vt-radius-md);
+      padding: 14px;
+      margin: 12px 0;
+    }
+
+    .vt-ocr-bar {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--vt-surface);
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .vt-ocr-bar > div {
+      height: 100%;
+      width: 0%;
+      background: var(--vt-green-bright);
+      transition: width 0.15s ease;
+    }
+
+    /* Split-Screen Review View */
+    .vt-split-review {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .vt-split-image-pane {
+      position: sticky;
+      top: 8px;
+      z-index: 20;
+      background: #0c0d0c;
+      border: 1.5px solid var(--vt-border-strong);
+      border-radius: var(--vt-radius-md);
+      padding: 8px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+    }
+
+    .vt-split-image-scroll {
+      max-height: 210px;
+      overflow: auto;
+      border-radius: 8px;
+      position: relative;
+    }
+
+    .vt-split-image-scroll canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .vt-review-table {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .vt-review-row {
+      background: var(--vt-bg-elevated);
+      border: 1.5px solid var(--vt-border);
+      border-radius: var(--vt-radius-sm);
+      padding: 10px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .vt-review-row.focused {
+      border-color: var(--vt-green-bright);
+      background: var(--vt-primary-soft);
+    }
+
+    .vt-review-row.has-uncertain {
+      border-color: rgba(234, 179, 8, 0.55);
+    }
+
+    .vt-review-row.has-missing {
+      border-color: rgba(239, 68, 68, 0.7);
+    }
+
+    .vt-review-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .vt-editable-cell {
+      min-height: 40px;
+      background: var(--vt-card-back);
+      border: 1px solid var(--vt-border-strong);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.93rem;
+      color: var(--vt-text);
+      outline: none;
+      word-break: break-word;
+      line-height: 1.4;
+    }
+
+    .vt-editable-cell:focus {
+      border-color: var(--vt-green-bright);
+      box-shadow: 0 0 0 2px var(--vt-primary-soft);
+    }
+
+    .vt-uncertain-word {
+      background: var(--vt-warn-bg);
+      border-bottom: 2px solid var(--vt-warn-border);
+      color: var(--vt-warn-text);
+      border-radius: 4px;
+      padding: 0 3px;
+      font-weight: 700;
+    }
+
+    .vt-review-row-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 7px;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Toast */
+    .vt-toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(12px);
+      background: var(--vt-bg-elevated);
+      border: 1px solid var(--vt-border-strong);
+      color: var(--vt-text);
+      padding: 11px 18px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      max-width: calc(100vw - 32px);
+      text-align: center;
+    }
+
+    .vt-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 540px) {
+      .vt-mode-grid {
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 8px;
+      }
+      .vt-word-pair, .vt-review-cols {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+      .vt-flashcard-word {
+        font-size: 1.45rem;
+      }
+    }
+
+    .vt-app.vt-flashcards-active {
+      max-width: 1360px;
+    }
+
+    .vt-site-header.hidden + .vt-app {
+      min-height: 100vh;
+    }
+
+    #screen-flashcards {
+      padding: clamp(16px, 2vh, 26px) clamp(18px, 3vw, 48px) 24px;
+    }
+
+    #screen-flashcards .vt-topbar {
+      margin-bottom: clamp(8px, 1.5vh, 16px);
+    }
+
+    #screen-flashcards .vt-study-progress-bar {
+      width: min(100%, 1040px);
+      height: 8px;
+      margin: 0 auto 8px;
+    }
+
+    #screen-flashcards .vt-study-statuses {
+      width: min(100%, 920px);
+      gap: clamp(10px, 2vw, 20px);
+      margin: 8px auto 10px;
+    }
+
+    #screen-flashcards .vt-study-status {
+      padding: 9px 16px;
+      font-size: 0.94rem;
+    }
+
+    #screen-flashcards .vt-flashcard-stage {
+      max-width: 1100px;
+      min-height: 0;
+      margin: 0 auto 14px;
+    }
+
+    #screen-flashcards .vt-flashcard-stack {
+      width: min(100%, 78vh, 900px);
+      width: min(100%, 78dvh, 900px);
+      max-width: 900px;
+      height: min(70vh, 760px, calc(100vh - 340px));
+      height: min(70dvh, 760px, calc(100dvh - 340px));
+      min-height: 420px;
+    }
+
+    #screen-flashcards .vt-flashcard-face {
+      padding: clamp(26px, 3vw, 42px);
+    }
+
+    #screen-flashcards .vt-flashcard-word {
+      font-size: clamp(2rem, 4vw, 3.75rem);
+    }
+
+    #screen-flashcards .vt-study-actions,
+    #screen-flashcards .vt-study-controls {
+      width: min(100%, 920px);
+    }
+
+    #screen-flashcards .vt-study-actions {
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    #screen-flashcards .vt-study-actions .vt-btn {
+      min-height: 52px;
+      font-size: 1rem;
+    }
+
+    #screen-flashcards .vt-study-controls {
+      max-width: 920px;
+      margin-top: 12px;
+    }
+
+    #screen-flashcards .vt-study-control {
+      min-height: 46px;
+      padding: 8px 14px;
+      font-size: 0.94rem;
+    }
+
+
+    @media (min-width: 601px) and (max-width: 1023px) {
+      .vt-app.vt-flashcards-active {
+        max-width: 100%;
+      }
+
+      #screen-flashcards {
+        padding: 18px 24px 24px;
+      }
+
+      #screen-flashcards .vt-flashcard-stack {
+        width: min(100%, 76dvh, 760px);
+        max-width: 760px;
+        height: min(68vh, 680px, calc(100vh - 330px));
+        height: min(68dvh, 680px, calc(100dvh - 330px));
+        min-height: 400px;
+      }
+
+      #screen-flashcards .vt-study-actions,
+      #screen-flashcards .vt-study-controls {
+        width: min(100%, 760px);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .vt-app.vt-flashcards-active {
+        max-width: 100%;
+      }
+
+      #screen-flashcards {
+        padding: 12px 12px 16px;
+      }
+
+      #screen-flashcards .vt-topbar {
+        min-height: 42px;
+      }
+
+      #screen-flashcards .vt-study-progress-bar {
+        margin-bottom: 6px;
+      }
+
+      #screen-flashcards .vt-study-statuses {
+        gap: 6px;
+        margin: 6px auto 8px;
+      }
+
+      #screen-flashcards .vt-study-status {
+        gap: 5px;
+        padding: 7px 9px;
+        font-size: 0.78rem;
+      }
+
+      #screen-flashcards .vt-flashcard-stage {
+        min-height: 0;
+        margin: 4px auto 10px;
+      }
+
+      #screen-flashcards .vt-flashcard-stack {
+        width: 100%;
+        height: min(56vh, 540px, calc(100vh - 330px));
+        height: min(56dvh, 540px, calc(100dvh - 330px));
+        max-width: none;
+        min-height: min(320px, calc(100dvh - 380px));
+      }
+
+      #screen-flashcards .vt-flashcard-face {
+        padding: 20px 16px;
+      }
+
+      #screen-flashcards .vt-flashcard-word {
+        font-size: clamp(1.8rem, 7vw, 2.6rem);
+      }
+
+      #screen-flashcards .vt-study-actions {
+        gap: 8px;
+      }
+
+      #screen-flashcards .vt-study-actions .vt-btn {
+        min-height: 44px;
+        padding: 8px 7px !important;
+        font-size: 0.78rem;
+      }
+
+      #screen-flashcards .vt-study-controls {
+        gap: 6px;
+        margin-top: 6px;
+      }
+
+      #screen-flashcards .vt-study-control {
+        min-height: 42px;
+        padding: 6px 10px;
+        font-size: 0.84rem;
+      }
+
+    }
+
+    @media (max-height: 560px) and (orientation: landscape) {
+      #screen-flashcards {
+        padding-top: 8px;
+        padding-bottom: 4px;
+      }
+
+      #screen-flashcards .vt-topbar {
+        min-height: 36px;
+        margin-bottom: 6px;
+      }
+
+      #screen-flashcards .vt-study-statuses {
+        margin: 4px auto;
+      }
+
+      #screen-flashcards .vt-flashcard-stage {
+        margin: 4px auto 8px;
+      }
+
+      #screen-flashcards .vt-flashcard-stack {
+        width: min(100%, 88vh, 620px);
+        width: min(100%, 88dvh, 620px);
+        max-width: 620px;
+        height: min(54vh, 340px, calc(100vh - 220px));
+        height: min(54dvh, 340px, calc(100dvh - 220px));
+        min-height: min(180px, calc(100dvh - 340px));
+      }
+
+      #screen-flashcards .vt-study-actions .vt-btn {
+        min-height: 38px;
+      }
+
+      #screen-flashcards .vt-study-controls {
+        margin-top: 4px;
+      }
+    }
+
+    #screen-flashcards .vt-study-actions .vt-btn {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      text-align: center;
+    }
+
+    #screen-flashcards .vt-study-action-arrow {
+      grid-row: 1;
+    }
+
+    #screen-flashcards #fcRateLearningBtn .vt-study-action-arrow {
+      grid-column: 1;
+      justify-self: start;
+    }
+
+    #screen-flashcards #fcRateEasyBtn .vt-study-action-arrow {
+      grid-column: 3;
+      justify-self: end;
+    }
+
+    #screen-flashcards .vt-study-action-label {
+      grid-column: 2;
+      grid-row: 1;
+      justify-self: center;
+      white-space: nowrap;
+    }
+
+    /* ==================== STIL-MENÜ (1:1 AUS INDEX.HTML) ==================== */
+    .style-theme-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .style-theme-card {
+      display: grid;
+      grid-template-columns: 20px minmax(0, 1fr);
+      gap: 10px 12px;
+      align-items: start;
+      padding: 16px;
+      background: var(--bg-card-inner);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+
+    .style-theme-card input {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--accent);
+    }
+
+    .style-theme-card:has(input:checked) {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+
+    .style-theme-name {
+      font-weight: 700;
+    }
+
+    .style-theme-preview {
+      grid-column: 2;
+      min-height: 88px;
+      padding: 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: #141614;
+    }
+
+    .style-preview-panel {
+      display: block;
+      width: 72%;
+      height: 18px;
+      margin-bottom: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .style-preview-line {
+      display: block;
+      width: 48%;
+      height: 5px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .style-theme-preview-glass {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.035)), rgba(20, 21, 24, 0.76);
+      border-color: rgba(255, 255, 255, 0.28);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+    }
+
+    .style-theme-preview-pastel {
+      background: linear-gradient(135deg, #fffafd, #edf6ff 58%, #fff8df);
+      border-color: #e8d8e6;
+    }
+    .style-theme-preview-pastel .style-preview-panel {
+      background: linear-gradient(90deg, #f8d3e2, #dceeff);
+      border-color: #efdeea;
+    }
+    .style-theme-preview-pastel .style-preview-line {
+      background: linear-gradient(90deg, #c8b3e8, #eacb87);
+    }
+
+    .style-theme-preview-paper {
+      background: #f8f6f0;
+      border-color: #d7d4ce;
+    }
+    .style-theme-preview-paper .style-preview-panel {
+      background: rgba(26, 34, 43, 0.06);
+      border-color: rgba(26, 34, 43, 0.16);
+    }
+    .style-theme-preview-paper .style-preview-line {
+      background: #a4a7aa;
+    }
+
+    .style-theme-preview-soft {
+      background: #e6e9ef;
+      border-color: transparent;
+      box-shadow: -5px -5px 12px rgba(255, 255, 255, 0.85), 5px 5px 12px rgba(163, 177, 198, 0.62);
+    }
+    .style-theme-preview-soft .style-preview-panel {
+      background: #e6e9ef;
+      border-color: transparent;
+      box-shadow: -3px -3px 8px rgba(255, 255, 255, 0.82), 3px 3px 8px rgba(163, 177, 198, 0.58);
+    }
+    .style-theme-preview-soft .style-preview-line {
+      background: #9da5b1;
+    }
+
+    .style-theme-preview-brutal {
+      background: #f4f1ea;
+      border: 2px solid #000000;
+      border-radius: 3px;
+      box-shadow: 5px 5px 0 #000000;
+    }
+    .style-theme-preview-brutal .style-preview-panel {
+      background: #fff066;
+      border: 2px solid #000000;
+      border-radius: 2px;
+    }
+    .style-theme-preview-brutal .style-preview-line {
+      background: #ff5e5b;
+    }
+
+    .style-theme-preview-clay {
+      background: #e6e9f5;
+      border: 0;
+      border-radius: 20px;
+      box-shadow: 8px 8px 16px rgba(163, 177, 198, 0.5), inset -4px -4px 8px rgba(163, 177, 198, 0.4), inset 4px 4px 8px rgba(255, 255, 255, 0.9);
+    }
+    .style-theme-preview-clay .style-preview-panel {
+      background: #f4f6fc;
+      border: 0;
+      border-radius: 16px;
+      box-shadow: 5px 5px 10px rgba(163, 177, 198, 0.42), inset -3px -3px 6px rgba(163, 177, 198, 0.32), inset 3px 3px 6px rgba(255, 255, 255, 0.9);
+    }
+    .style-theme-preview-clay .style-preview-line {
+      background: #8b5cf6;
+    }
+
+    /* ==================== THEME 1: GLASS ==================== */
+    body:has(#style-glass:checked) {
+      --bg-app: #090a0c;
+      --bg-header: rgba(18, 19, 22, 0.76);
+      --bg-card: rgba(255, 255, 255, 0.13);
+      --bg-card-inner: rgba(255, 255, 255, 0.065);
+      --bg-hover: rgba(255, 255, 255, 0.19);
+      --border: rgba(255, 255, 255, 0.17);
+      --border-strong: rgba(255, 255, 255, 0.25);
+      --text-main: #fafafa;
+      --text-muted: #d0d1d3;
+      --text-dim: #c0c2c5;
+      --accent: #c7c9cc;
+      --accent-hover: #f0f1f2;
+      --accent-soft: rgba(255, 255, 255, 0.14);
+      --accent-border: rgba(255, 255, 255, 0.28);
+      --cta-orange: #d0d2d5;
+      --cta-orange-hover: #f2f3f4;
+      --vt-green-bright: #f0f1f2;
+      --vt-green-bg: rgba(255, 255, 255, 0.14);
+      --vt-warn-text: #fff7d6;
+      --app-switcher-menu-bg: #242629;
+      --app-switcher-active-bg: rgba(255, 255, 255, 0.14);
+      background-color: var(--bg-app);
+      background-image:
+        radial-gradient(ellipse at 12% 0%, rgba(255, 255, 255, 0.14), transparent 43%),
+        radial-gradient(ellipse at 88% 18%, rgba(200, 202, 205, 0.1), transparent 38%);
+      background-attachment: fixed;
+    }
+
+    body:has(#style-glass:checked) header,
+    body:has(#style-glass:checked) .vt-card-box,
+    body:has(#style-glass:checked) .vt-set-item,
+    body:has(#style-glass:checked) .vt-mode-card,
+    body:has(#style-glass:checked) .vt-word-row,
+    body:has(#style-glass:checked) .vt-flashcard-face,
+    body:has(#style-glass:checked) .vt-match-tile,
+    body:has(#style-glass:checked) .vt-review-row,
+    body:has(#style-glass:checked) .vt-settings-popover,
+    body:has(#style-glass:checked) .vt-btn,
+    body:has(#style-glass:checked) .style-theme-card,
+    body:has(#style-glass:checked) .vt-toast {
+      border-color: rgba(255, 255, 255, 0.19);
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.13);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+    }
+
+    body:has(#style-glass:checked) .vt-photo-banner {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.19), rgba(255, 255, 255, 0.05));
+      border-color: rgba(255, 255, 255, 0.25);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+    }
+
+    body:has(#style-glass:checked) .vt-btn-primary {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.28);
+      color: #f5f6f7;
+    }
+
+    body:has(#style-glass:checked) .brand-sub,
+    body:has(#style-glass:checked) .brand-icon,
+    body:has(#style-glass:checked) .vt-set-icon,
+    body:has(#style-glass:checked) .vt-banner-icon-wrap {
+      color: #f0f1f2;
+    }
+
+    /* ==================== THEME 2: PASTELL ==================== */
+    body:has(#style-standard:checked) {
+      --bg-app: #fffafd;
+      --bg-header: rgba(255, 255, 255, 0.82);
+      --bg-card: rgba(255, 255, 255, 0.82);
+      --bg-card-inner: rgba(255, 255, 255, 0.72);
+      --bg-hover: rgba(244, 235, 248, 0.88);
+      --border: rgba(215, 198, 222, 0.48);
+      --border-strong: rgba(196, 176, 208, 0.62);
+      --text-main: #50536a;
+      --text-muted: #535b70;
+      --text-dim: #586174;
+      --accent: #e4b7ce;
+      --accent-hover: #c9b3e2;
+      --accent-soft: rgba(235, 207, 226, 0.38);
+      --accent-border: rgba(218, 183, 210, 0.72);
+      --cta-orange: #b7d5ee;
+      --cta-orange-hover: #a3c8e8;
+      --vt-green-bright: #76598b;
+      --vt-gold: #755316;
+      --vt-green-bg: rgba(235, 207, 226, 0.45);
+      --vt-warn-bg: #fef08a;
+      --vt-warn-border: #eab308;
+      --vt-warn-text: #713f12;
+      --app-switcher-menu-bg: rgba(255, 255, 255, 0.96);
+      --app-switcher-active-bg: rgba(235, 207, 226, 0.45);
+      color-scheme: light;
+      background-color: var(--bg-app);
+      background-image:
+        radial-gradient(ellipse at 10% 3%, rgba(248, 211, 227, 0.82), transparent 38%),
+        radial-gradient(ellipse at 89% 12%, rgba(205, 229, 248, 0.72), transparent 37%),
+        radial-gradient(ellipse at 50% 100%, rgba(255, 238, 191, 0.5), transparent 42%);
+      background-attachment: fixed;
+    }
+
+    body:has(#style-standard:checked) header,
+    body:has(#style-standard:checked) .vt-card-box,
+    body:has(#style-standard:checked) .vt-set-item,
+    body:has(#style-standard:checked) .vt-mode-card,
+    body:has(#style-standard:checked) .vt-word-row,
+    body:has(#style-standard:checked) .vt-flashcard-face,
+    body:has(#style-standard:checked) .vt-match-tile,
+    body:has(#style-standard:checked) .vt-review-row,
+    body:has(#style-standard:checked) .vt-btn,
+    body:has(#style-standard:checked) .style-theme-card {
+      border-color: rgba(201, 182, 214, 0.55);
+      box-shadow: 0 14px 34px rgba(133, 119, 157, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.88);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+    }
+
+    body:has(#style-standard:checked) .vt-photo-banner {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(226, 239, 251, 0.82) 58%, rgba(255, 241, 211, 0.74));
+      border-color: rgba(205, 188, 219, 0.62);
+      box-shadow: 0 16px 38px rgba(140, 123, 162, 0.14), inset 0 1px 0 #ffffff;
+    }
+
+    body:has(#style-standard:checked) .vt-btn-primary {
+      background: linear-gradient(135deg, #f7d8e6, #e5dcf4);
+      border-color: #dfc7e4;
+      color: #62566e;
+    }
+
+    body:has(#style-standard:checked) .brand-sub,
+    body:has(#style-standard:checked) .brand-icon,
+    body:has(#style-standard:checked) .vt-set-icon,
+    body:has(#style-standard:checked) .vt-banner-icon-wrap {
+      color: #6c4f82;
+    }
+
+    /* ==================== THEME 3: PAPIER & TINTE ==================== */
+    body:has(#style-paper:checked) {
+      --bg-app: #f8f6f0;
+      --bg-header: rgba(243, 241, 235, 0.96);
+      --bg-card: #eeece6;
+      --bg-card-inner: #f3f1eb;
+      --bg-hover: #e7e5df;
+      --border: rgba(54, 58, 64, 0.1);
+      --border-strong: rgba(54, 58, 64, 0.16);
+      --text-main: #292d33;
+      --text-muted: #5e6369;
+      --text-dim: #63686d;
+      --accent: #33475b;
+      --accent-hover: #26394d;
+      --accent-soft: rgba(51, 71, 91, 0.09);
+      --accent-border: rgba(51, 71, 91, 0.18);
+      --cta-orange: #33475b;
+      --cta-orange-hover: #26394d;
+      --vt-green-bright: #35485e;
+      --vt-gold: #755316;
+      --vt-green-bg: rgba(51, 71, 91, 0.1);
+      --vt-warn-bg: #fef08a;
+      --vt-warn-border: #ca8a04;
+      --vt-warn-text: #713f12;
+      --app-switcher-menu-bg: #f8f6f0;
+      --app-switcher-active-bg: rgba(51, 71, 91, 0.12);
+      color-scheme: light;
+      background-color: #f8f6f0;
+      background-image: radial-gradient(ellipse at 50% 0%, #ffffff 0%, transparent 65%);
+    }
+
+    body:has(#style-paper:checked) .vt-photo-banner {
+      background: linear-gradient(135deg, #f3f1eb, #e8e6e0);
+      border-color: rgba(46, 51, 57, 0.14);
+      box-shadow: 0 8px 24px rgba(54, 51, 45, 0.08);
+    }
+
+    body:has(#style-paper:checked) .vt-btn-primary {
+      background: #35485e;
+      border-color: #35485e;
+      color: #faf9f6;
+    }
+
+    body:has(#style-paper:checked) .brand-sub,
+    body:has(#style-paper:checked) .brand-icon,
+    body:has(#style-paper:checked) .vt-set-icon,
+    body:has(#style-paper:checked) .vt-banner-icon-wrap {
+      color: #35485e;
+    }
+
+    /* ==================== THEME 4: NEUMORPHISMUS ==================== */
+    body:has(#style-neumorph:checked) {
+      --bg-app: #e6e9ef;
+      --bg-header: #e6e9ef;
+      --bg-card: #e6e9ef;
+      --bg-card-inner: #e6e9ef;
+      --bg-hover: #edf0f5;
+      --border: transparent;
+      --border-strong: transparent;
+      --text-main: #414853;
+      --text-muted: #5f6876;
+      --text-dim: #56616f;
+      --accent: #7d8da5;
+      --accent-hover: #687b96;
+      --accent-soft: rgba(104, 123, 150, 0.11);
+      --accent-border: transparent;
+      --cta-orange: #7d8da5;
+      --cta-orange-hover: #687b96;
+      --vt-green-bright: #596372;
+      --vt-gold: #755316;
+      --vt-warn-bg: #fef08a;
+      --vt-warn-border: #ca8a04;
+      --vt-warn-text: #713f12;
+      --app-switcher-menu-bg: #e6e9ef;
+      --app-switcher-active-bg: rgba(104, 123, 150, 0.14);
+      color-scheme: light;
+      background-color: #e6e9ef;
+    }
+
+    body:has(#style-neumorph:checked) header,
+    body:has(#style-neumorph:checked) .vt-card-box,
+    body:has(#style-neumorph:checked) .vt-set-item,
+    body:has(#style-neumorph:checked) .vt-photo-banner,
+    body:has(#style-neumorph:checked) .vt-mode-card,
+    body:has(#style-neumorph:checked) .vt-word-row,
+    body:has(#style-neumorph:checked) .vt-flashcard-face,
+    body:has(#style-neumorph:checked) .vt-match-tile,
+    body:has(#style-neumorph:checked) .vt-review-row,
+    body:has(#style-neumorph:checked) .vt-btn,
+    body:has(#style-neumorph:checked) .style-theme-card {
+      background: #e6e9ef;
+      border-color: transparent;
+      box-shadow: -5px -5px 12px rgba(255, 255, 255, 0.85), 5px 5px 12px rgba(163, 177, 198, 0.62);
+      color: #414853;
+    }
+
+    body:has(#style-neumorph:checked) .vt-input,
+    body:has(#style-neumorph:checked) .vt-select,
+    body:has(#style-neumorph:checked) .vt-textarea,
+    body:has(#style-neumorph:checked) .vt-editable-cell,
+    body:has(#style-neumorph:checked) .style-theme-card:has(input:checked) {
+      background: #e6e9ef;
+      border-color: transparent;
+      box-shadow: inset 3px 3px 6px rgba(163, 177, 198, 0.62), inset -3px -3px 6px rgba(255, 255, 255, 0.88);
+    }
+
+    body:has(#style-neumorph:checked) .brand-sub,
+    body:has(#style-neumorph:checked) .brand-icon,
+    body:has(#style-neumorph:checked) .vt-set-icon,
+    body:has(#style-neumorph:checked) .vt-banner-icon-wrap {
+      color: #596372;
+    }
+
+    /* ==================== THEME 5: NEO-BRUTALISMUS ==================== */
+    body:has(#style-brutalism:checked) {
+      --bg-app: #f4f1ea;
+      --bg-header: #f4f1ea;
+      --bg-card: #ffffff;
+      --bg-card-inner: #ffffff;
+      --bg-hover: #fff066;
+      --border: #000000;
+      --border-strong: #000000;
+      --text-main: #000000;
+      --text-muted: #262626;
+      --text-dim: #454545;
+      --accent: #ff5e5b;
+      --accent-hover: #f14543;
+      --accent-soft: #fff066;
+      --accent-border: #000000;
+      --cta-orange: #ff5e5b;
+      --cta-orange-hover: #f14543;
+      --vt-green-bright: #000000;
+      --vt-gold: #755316;
+      --vt-warn-bg: #fff066;
+      --vt-warn-border: #000000;
+      --vt-warn-text: #000000;
+      --app-switcher-menu-bg: #ffffff;
+      --app-switcher-active-bg: #fff066;
+      color-scheme: light;
+      background: #f4f1ea;
+    }
+
+    body:has(#style-brutalism:checked) header {
+      border-bottom: 2.5px solid #000000;
+    }
+
+    body:has(#style-brutalism:checked) .vt-card-box,
+    body:has(#style-brutalism:checked) .vt-set-item,
+    body:has(#style-brutalism:checked) .vt-mode-card,
+    body:has(#style-brutalism:checked) .vt-word-row,
+    body:has(#style-brutalism:checked) .vt-flashcard-face,
+    body:has(#style-brutalism:checked) .vt-match-tile,
+    body:has(#style-brutalism:checked) .vt-review-row,
+    body:has(#style-brutalism:checked) .style-theme-card {
+      background: #ffffff;
+      border: 2.5px solid #000000;
+      border-radius: 4px;
+      box-shadow: 6px 6px 0 #000000;
+      color: #000000;
+    }
+
+    body:has(#style-brutalism:checked) .vt-photo-banner,
+    body:has(#style-brutalism:checked) .style-theme-card:has(input:checked) {
+      background: #fff066;
+      border: 2.5px solid #000000;
+      border-radius: 4px;
+      box-shadow: 6px 6px 0 #000000;
+      color: #000000;
+    }
+
+    body:has(#style-brutalism:checked) .vt-btn {
+      background: #ffffff;
+      border: 2.5px solid #000000;
+      border-radius: 3px;
+      box-shadow: 4px 4px 0 #000000;
+      color: #000000;
+      font-weight: 700;
+    }
+
+    body:has(#style-brutalism:checked) .vt-btn-primary {
+      background: #ff5e5b;
+      color: #000000;
+    }
+
+    body:has(#style-brutalism:checked) .brand-sub,
+    body:has(#style-brutalism:checked) .brand-icon,
+    body:has(#style-brutalism:checked) .vt-set-icon,
+    body:has(#style-brutalism:checked) .vt-banner-icon-wrap {
+      color: #000000;
+    }
+
+    /* ==================== THEME 6: CLAYMORPHISM ==================== */
+    body:has(#style-clay:checked) {
+      --bg-app: #e6e9f5;
+      --bg-header: #e6e9f5;
+      --bg-card: #f4f6fc;
+      --bg-card-inner: #f4f6fc;
+      --bg-hover: #edf0fa;
+      --border: transparent;
+      --border-strong: transparent;
+      --text-main: #2d3748;
+      --text-muted: #59667b;
+      --text-dim: #626e82;
+      --accent: #8b5cf6;
+      --accent-hover: #7948e8;
+      --accent-soft: rgba(139, 92, 246, 0.14);
+      --accent-border: transparent;
+      --cta-orange: #8b5cf6;
+      --cta-orange-hover: #7948e8;
+      --vt-green-bright: #6b43b5;
+      --vt-gold: #755316;
+      --vt-warn-bg: #fef08a;
+      --vt-warn-border: #ca8a04;
+      --vt-warn-text: #713f12;
+      --app-switcher-menu-bg: #f4f6fc;
+      --app-switcher-active-bg: rgba(139, 92, 246, 0.14);
+      color-scheme: light;
+      background: #e6e9f5;
+    }
+
+    body:has(#style-clay:checked) header,
+    body:has(#style-clay:checked) .vt-card-box,
+    body:has(#style-clay:checked) .vt-set-item,
+    body:has(#style-clay:checked) .vt-photo-banner,
+    body:has(#style-clay:checked) .vt-mode-card,
+    body:has(#style-clay:checked) .vt-word-row,
+    body:has(#style-clay:checked) .vt-flashcard-face,
+    body:has(#style-clay:checked) .vt-match-tile,
+    body:has(#style-clay:checked) .vt-review-row,
+    body:has(#style-clay:checked) .style-theme-card {
+      background: #f4f6fc;
+      border: none;
+      border-radius: 22px;
+      box-shadow: 8px 8px 16px rgba(163, 177, 198, 0.5), inset -4px -4px 8px rgba(163, 177, 198, 0.4), inset 4px 4px 8px rgba(255, 255, 255, 0.9);
+      color: #2d3748;
+    }
+
+    body:has(#style-clay:checked) .vt-btn {
+      background: #f4f6fc;
+      border: none;
+      border-radius: 16px;
+      box-shadow: 6px 6px 12px rgba(163, 177, 198, 0.46), inset -3px -3px 7px rgba(163, 177, 198, 0.32), inset 3px 3px 7px rgba(255, 255, 255, 0.92);
+      color: #2d3748;
+    }
+
+    body:has(#style-clay:checked) .vt-btn-primary {
+      background: var(--vt-primary-hover);
+      border-color: var(--vt-primary-hover);
+      color: #ffffff;
+      box-shadow: 5px 5px 10px rgba(103, 76, 158, 0.28), inset -2px -2px 5px rgba(45, 28, 90, 0.18), inset 2px 2px 5px rgba(255, 255, 255, 0.28);
+    }
+
+    body:has(#style-clay:checked) .brand-sub,
+    body:has(#style-clay:checked) .brand-icon,
+    body:has(#style-clay:checked) .vt-set-icon,
+    body:has(#style-clay:checked) .vt-banner-icon-wrap {
+      color: #7650cb;
+    }
+
+    @media (max-width: 720px) {
+      .nav-container {
+        height: auto;
+        flex-wrap: wrap;
+        padding: 10px 12px;
+        gap: 8px;
+      }
+      .nav-menu {
+        order: 2;
+        flex: 0 0 100%;
+        width: 100%;
+      }
+      #appSwitcher {
+        order: 1;
+        margin-left: auto;
+      }
+      .nav-tab {
+        height: 42px;
+        padding: 0 10px;
+        font-size: 0.88rem;
+      }
+      .style-theme-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    body:has(#style-glass:checked) .vt-site-header .nav-tab.active::after,
+    body:has(#style-standard:checked) .vt-site-header .nav-tab.active::after,
+    body:has(#style-paper:checked) .vt-site-header .nav-tab.active::after,
+    body:has(#style-neumorph:checked) .vt-site-header .nav-tab.active::after,
+    body:has(#style-brutalism:checked) .vt-site-header .nav-tab.active::after,
+    body:has(#style-clay:checked) .vt-site-header .nav-tab.active::after {
+      height: 3px;
+      border-radius: 3px 3px 0 0;
+      background: var(--cta-orange);
+    }
+
+    body:has(#style-glass:checked) {
+      color-scheme: dark;
+    }
+
+    body:has(#style-brutalism:checked) {
+      --vt-warn-bg: #fef08a;
+      --vt-warn-border: #eab308;
+      --vt-warn-text: #713f12;
+    }
+
+    #screen-flashcards #fcRateLearningBtn {
+      color: var(--vt-text);
+      opacity: 1;
+    }
+
+    #screen-flashcards #fcRateLearningBtn:hover,
+    #screen-flashcards #fcRateEasyBtn:hover {
+      background: var(--vt-surface-hover);
+      color: var(--vt-text);
+    }
+  </style>
+</head>
+<body>
+
+<header class="vt-site-header">
+  <div class="nav-container">
+    <button class="brand" type="button" onclick="navigateTo('library')" aria-label="VokabelStudio – Bibliothek">
+      <span class="brand-icon" aria-hidden="true">
+        <svg class="vt-svg-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4.5 5.5h11.8a2 2 0 0 1 2 2v12H6.5a2 2 0 0 1-2-2z"/>
+          <path d="M7.5 5.5v14M8.8 9.5h6M8.8 13h5"/>
+          <path d="m18.7 3 .55 1.65L21 5.2l-1.75.55L18.7 7.5l-.55-1.75-1.65-.55 1.65-.55z"/>
+          <path d="m10 3 2.5 7 2.5-7"/>
+        </svg>
+      </span>
+      <span>Vokabel <span class="brand-sub">Studio</span></span>
+    </button>
+    <div class="nav-menu">
+      <nav class="vt-main-nav" aria-label="Hauptnavigation">
+        <button type="button" class="nav-tab active" data-nav="library" onclick="navigateTo('library')">
+          Bibliothek
+        </button>
+        <button type="button" class="nav-tab" data-nav="scanner" onclick="openScannerScreen(null)">
+          Foto-Scan
+        </button>
+        <button type="button" class="nav-tab" data-nav="style" onclick="navigateTo('style')">
+          Stil
+        </button>
+      </nav>
+    </div>
+    <div id="appSwitcher">
+      <button id="appSwitcherBtn" type="button" aria-label="Menü öffnen" aria-controls="appMenu" aria-expanded="false" onclick="toggleAppSwitcher()">
+        <svg class="vt-svg-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <div id="appMenu">
+        <a href="index.html">
+          <svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 20 2-6L17 3l4 4L10 18z"/><path d="m14 6 4 4M4 20l6-2"/></svg>
+          Handschrift-Editor
+        </a>
+        <a href="vokabeltrainer.html" aria-current="page">
+          <svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h13a2 2 0 0 1 2 2v13H6a2 2 0 0 1-2-2z"/><path d="M7 5v13M9.5 9h6M9.5 12.5h5"/></svg>
+          Vokabel-Trainer
+        </a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="vt-app">
+
+  <!-- ==================== 1. BIBLIOTHEK ==================== -->
+  <section id="screen-library" class="vt-screen active">
+    <div class="vt-topbar">
+      <div>
+        <h1 class="vt-page-title">Bibliothek</h1>
+        <div class="vt-subtitle" id="libStatsSubtitle">0 Sets · 0 Vokabeln</div>
+      </div>
+      <button class="vt-btn vt-btn-primary vt-btn-sm" type="button" onclick="openCreateSetScreen()">
+        <svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        Neues Set
+      </button>
+    </div>
+
+    <button type="button" class="vt-photo-banner" onclick="openScannerScreen(null)">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+          <strong style="font-size:1rem;">Buchseite im Browser scannen</strong>
+        </div>
+      </div>
+      <span class="vt-banner-icon-wrap" aria-hidden="true">
+        <svg class="vt-svg-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.5"/></svg>
+      </span>
+    </button>
+
+    <div id="libraryContent"></div>
+  </section>
+
+  <!-- ==================== 2. SET-DETAILS ==================== -->
+  <section id="screen-set-detail" class="vt-screen">
+    <div class="vt-topbar">
+      <button class="vt-icon-btn" type="button" aria-label="Zurück" onclick="navigateTo('library')">
+        <svg class="vt-svg-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5-7 7 7 7M7 12h13"/></svg>
+      </button>
+      <div style="flex:1;min-width:0;">
+        <h2 class="vt-page-title" style="font-size:1.3rem;" id="detailSetTitle">Set</h2>
+        <div class="vt-subtitle" id="detailSetMeta">0 Begriffe</div>
+      </div>
+      <button class="vt-icon-btn" type="button" aria-label="Set bearbeiten" title="Set bearbeiten" onclick="editCurrentSet()">
+        <svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 20 2-6L17 3l4 4L10 18z"/><path d="m14 6 4 4M4 20l6-2"/></svg>
+      </button>
+    </div>
+
+    <div class="vt-mode-grid">
+      <button type="button" class="vt-mode-card" onclick="startFlashcardsMode()">
+        <span class="icon"><svg class="vt-svg-xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h4l2 2h6a2.5 2.5 0 0 1 2.5 2.5v8A2.5 2.5 0 0 1 18 20H6a2.5 2.5 0 0 1-2.5-2.5z"/><path d="M7 10h10M7 13h8"/></svg></span>
+        <span>Karteikarten</span>
+      </button>
+      <button type="button" class="vt-mode-card" onclick="startLearnMode()">
+        <span class="icon"><svg class="vt-svg-xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 20 2-6L17 3l4 4L10 18z"/><path d="m14 6 4 4M4 20l6-2"/></svg></span>
+        <span>Schreiben</span>
+      </button>
+      <button type="button" class="vt-mode-card" onclick="startMatchMode()">
+        <span class="icon"><svg class="vt-svg-xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m13 2-9 12h7l-1 8 10-13h-7z"/></svg></span>
+        <span>Zuordnen</span>
+      </button>
+    </div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+      <button type="button" class="vt-btn vt-btn-primary vt-btn-sm" onclick="openScannerScreen(currentSetId)"><svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.5"/></svg> Seite dazu scannen</button>
+      <button type="button" class="vt-btn vt-btn-sm" onclick="exportSetJSON()"><svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v4h14v-4"/></svg> JSON</button>
+      <button type="button" class="vt-btn vt-btn-sm" onclick="resetSetProgress()"><svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg> Fortschritt</button>
+      <button type="button" class="vt-btn vt-btn-danger vt-btn-sm" onclick="deleteCurrentSet()"><svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg> Löschen</button>
+    </div>
+
+    <div class="vt-group-label" id="detailWordsHeading">BEGRIFFE IN DIESEM SET</div>
+    <div class="vt-set-list" id="detailWordList"></div>
+  </section>
+
+  <!-- ==================== 3. KARTEIKARTEN-MODUS ==================== -->
+  <section id="screen-flashcards" class="vt-screen vt-fullscreen-mode">
+    <div class="vt-topbar vt-flashcard-topbar">
+      <button class="vt-icon-btn" type="button" aria-label="Beenden" onclick="navigateTo('set-detail')">
+        <svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+      <div class="tabular" style="font-weight:700;" id="fcCounter" aria-live="polite">1 / 10</div>
+      <div class="vt-settings-wrap">
+        <button class="vt-icon-btn" id="fcSettingsButton" type="button" aria-label="Karteikarten-Einstellungen öffnen" aria-haspopup="dialog" aria-expanded="false" onclick="toggleFlashcardSettings()">
+          <svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="m19.4 15 .1.1 1.2 1-1.6 2.8-1.5-.6a7.7 7.7 0 0 1-1.6.9l-.3 1.6h-3.2l-.3-1.6a7.7 7.7 0 0 1-1.6-.9l-1.5.6-1.6-2.8 1.2-1a7.2 7.2 0 0 1 0-1.9l-1.2-1 1.6-2.8 1.5.6a7.7 7.7 0 0 1 1.6-.9l.3-1.6h3.2l.3 1.6a7.7 7.7 0 0 1 1.6.9l1.5-.6 1.6 2.8-1.2 1a7.2 7.2 0 0 1 0 1.8z"/></svg>
+        </button>
+        <div class="vt-settings-popover" id="fcSettingsPopover" role="dialog" aria-label="Karteikarten-Einstellungen">
+          <button class="vt-settings-option" type="button" id="fcDirectionButton" onclick="toggleStudyDirection()">
+            <span id="fcDirectionLabel">Vorderseite zuerst</span><svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h15l-3-3m3 3-3 3M20 17H5l3 3m-3-3 3-3"/></svg>
+          </button>
+          <button class="vt-settings-option" type="button" onclick="shuffleStudyDeck(); closeFlashcardSettings()">
+            <span>Karten mischen</span><svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4M4 7h3c5 0 5 10 10 10h3M16 13l4 4-4 4M4 17h3c1.7 0 2.8-1.2 3.7-2.8M13 9.8C14 8.2 15 7 17 7h3"/></svg>
+          </button>
+          <button class="vt-settings-option" type="button" id="fcStarredFilterButton" aria-pressed="false" onclick="toggleFlashcardStarFilter()">
+            <span>Nur mit <svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg> markierte Karten lernen</span><span id="fcStarredFilterState" aria-hidden="true"><svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/></svg></span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="vt-study-progress-bar" role="progressbar" aria-label="Lernfortschritt" aria-valuemin="0" aria-valuemax="100">
+      <div id="fcProgressFill" style="width:0%;"></div>
+    </div>
+
+    <div class="vt-study-statuses" aria-label="Bewertungszähler">
+      <div class="vt-study-status vt-study-status-learning" id="fcLearningPill">
+        <span class="vt-study-status-count tabular" id="fcLearningCount">0</span>
+        <span class="vt-study-status-delta tabular" aria-hidden="true">+1</span>
+        <span>Wird gerade gelernt</span>
+      </div>
+      <div class="vt-study-status vt-study-status-known" id="fcKnownPill">
+        <span class="vt-study-status-count tabular" id="fcKnownCount">0</span>
+        <span class="vt-study-status-delta tabular" aria-hidden="true">+1</span>
+        <span>Einfach</span>
+      </div>
+    </div>
+
+    <div id="fcActiveStage" style="display:flex;flex-direction:column;flex:1;">
+      <div class="vt-flashcard-stage">
+        <div class="vt-flashcard-stack">
+          <div class="vt-flashcard-preview" id="fcCardPreview" aria-hidden="true">
+            <span class="vt-flashcard-preview-label">Nächste Karte</span>
+            <span class="vt-flashcard-preview-word" id="fcPreviewWord"></span>
+          </div>
+          <div class="vt-flashcard" id="fcCard" tabindex="0" role="group" aria-label="Karte. Antippen oder Leertaste zum Umdrehen.">
+            <div class="vt-flashcard-face">
+              <div class="vt-flashcard-tools">
+                <button type="button" class="vt-icon-btn vt-flashcard-star" aria-label="Karte als schwierig markieren" aria-pressed="false" onclick="event.stopPropagation(); toggleStudyCardStar()">
+                  <svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>
+                </button>
+              </div>
+              <div class="vt-flashcard-word" id="fcFrontText">word</div>
+            </div>
+            <div class="vt-flashcard-face vt-flashcard-back">
+              <div class="vt-flashcard-tools">
+                <button type="button" class="vt-icon-btn vt-flashcard-star" aria-label="Karte als schwierig markieren" aria-pressed="false" onclick="event.stopPropagation(); toggleStudyCardStar()">
+                  <svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>
+                </button>
+              </div>
+              <div class="vt-flashcard-word" id="fcBackText">Übersetzung</div>
+            </div>
+          </div>
+          <div class="vt-flashcard-reaction" id="fcReaction" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <div class="vt-study-actions">
+        <button type="button" class="vt-btn vt-btn-orange" id="fcRateLearningBtn" onclick="rateFlashcard(false)">
+          <span class="vt-study-action-arrow" aria-hidden="true"><svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m14 5-7 7 7 7M7 12h13"/></svg></span>
+          <span class="vt-study-action-label">Wird gerade gelernt</span>
+        </button>
+        <button type="button" class="vt-btn vt-btn-primary" id="fcRateEasyBtn" onclick="rateFlashcard(true)">
+          <span class="vt-study-action-arrow" aria-hidden="true"><svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m10 5 7 7-7 7M17 12H4"/></svg></span>
+          <span class="vt-study-action-label">Einfach</span>
+        </button>
+      </div>
+
+      <div class="vt-study-controls">
+        <button type="button" class="vt-study-control" id="fcUndoButton" aria-label="Zurück" title="Bewertung rückgängig machen (Z)" onclick="undoFlashcard()" disabled>
+          <svg class="vt-study-control-icon vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg>
+          <span>Zurück</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="fcSummaryStage" class="vt-card-box" style="display:none;text-align:center;margin:auto 0;padding:28px 18px;">
+      <div class="vt-summary-icon" aria-hidden="true"><svg class="vt-svg-xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m4 20 7-14 3 8 6 2z"/><path d="m15 4 .5-2M20 8l2-.5M5 5 3 3M17 15l3 2"/></svg></div>
+      <h2 style="margin-bottom:6px;">Runde abgeschlossen!</h2>
+      <p class="vt-subtitle" id="fcSummaryText" style="margin-bottom:18px;">Du hast alle Karten durchgearbeitet.</p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <button type="button" class="vt-btn" id="fcRetryMissedBtn" onclick="retryMissedFlashcards()">Nur schwierige wiederholen</button>
+        <button type="button" class="vt-btn vt-btn-primary" onclick="navigateTo('set-detail')">Zurück zum Set</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 4. SCHREIB-MODUS ==================== -->
+  <section id="screen-learn" class="vt-screen vt-fullscreen-mode">
+    <div class="vt-topbar">
+      <button class="vt-icon-btn" type="button" aria-label="Beenden" onclick="navigateTo('set-detail')"><svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      <div class="tabular" style="font-weight:700;" id="learnCounter">1 / 10</div>
+      <button class="vt-icon-btn" type="button" aria-label="Richtung tauschen" title="Richtung tauschen" onclick="toggleLearnDirection()"><svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h15l-3-3m3 3-3 3M20 17H5l3 3m-3-3 3-3"/></svg></button>
+    </div>
+
+    <div class="vt-study-progress-bar">
+      <div id="learnProgressFill" style="width:0%;"></div>
+    </div>
+
+    <div class="vt-card-box" style="padding:20px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <span class="vt-badge-pill" id="learnPromptLang">Übersetze ins Deutsche</span>
+        <button type="button" class="vt-icon-btn" aria-label="Vorlesen" onclick="speakLearnPrompt()"><svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4z"/><path d="M17 9a5 5 0 0 1 0 6m2-9a8 8 0 0 1 0 12"/></svg></button>
+      </div>
+      <div style="font-size:1.5rem;font-weight:800;margin-bottom:18px;" id="learnPromptWord">word</div>
+      <div id="learnHint" style="display:none;color:var(--vt-text-muted);font-size:0.9rem;margin:-8px 0 14px;"></div>
+
+      <input type="text" class="vt-input" id="learnAnswerInput" placeholder="Antwort eintippen…" autocomplete="off"
+             onkeydown="if(event.key==='Enter'){ event.preventDefault(); handleLearnSubmit(); }" />
+
+      <div id="learnFeedbackBox" style="display:none;margin-top:12px;padding:12px;border-radius:10px;"></div>
+
+      <div style="display:flex;gap:10px;margin-top:14px;">
+        <button type="button" class="vt-btn" onclick="revealLearnAnswer()">Weiß nicht</button>
+        <button type="button" class="vt-btn vt-btn-primary" style="flex:1;" id="learnSubmitBtn" onclick="handleLearnSubmit()">Prüfen</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 5. ZUORDNEN-MODUS ==================== -->
+  <section id="screen-match" class="vt-screen vt-fullscreen-mode">
+    <div class="vt-topbar">
+      <button class="vt-icon-btn" type="button" aria-label="Beenden" onclick="stopMatchTimer(); navigateTo('set-detail')"><svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      <div class="tabular" style="font-weight:800;color:var(--vt-green-bright);" id="matchTimerLabel">0,0 s</div>
+      <button class="vt-icon-btn" type="button" aria-label="Neu starten" title="Neu starten" onclick="startMatchMode()"><svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.5-3"/></svg></button>
+    </div>
+    <p class="vt-subtitle" style="margin-bottom:10px;">Tippe jeweils das passende Vokabel-Paar an.</p>
+    <div class="vt-match-grid" id="matchGrid"></div>
+  </section>
+
+  <!-- ==================== 6. SET ERSTELLEN / BEARBEITEN ==================== -->
+  <section id="screen-create-set" class="vt-screen">
+    <div class="vt-topbar">
+      <button class="vt-icon-btn" type="button" aria-label="Zurück" onclick="navigateTo('library')"><svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5-7 7 7 7M7 12h13"/></svg></button>
+      <h2 class="vt-page-title" style="font-size:1.3rem;" id="createSetHeading">Neues Vokabel-Set</h2>
+      <button type="button" class="vt-btn vt-btn-primary vt-btn-sm" onclick="saveCreatedSet()">Speichern</button>
+    </div>
+
+    <div class="vt-card-box">
+      <div style="margin-bottom:12px;">
+        <label class="vt-label" for="setTitleInput">Titel des Sets</label>
+        <input type="text" class="vt-input" id="setTitleInput" placeholder="z. B. Englisch Unit 4 – S. 301" />
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div>
+          <label class="vt-label" for="setLangFront">Vorderseite</label>
+          <select class="vt-select" id="setLangFront">
+            <option value="Englisch" selected>Englisch</option>
+            <option value="Französisch">Französisch</option>
+            <option value="Spanisch">Spanisch</option>
+            <option value="Latein">Latein</option>
+            <option value="Deutsch">Deutsch</option>
+          </select>
+        </div>
+        <div>
+          <label class="vt-label" for="setLangBack">Rückseite</label>
+          <select class="vt-select" id="setLangBack">
+            <option value="Deutsch" selected>Deutsch</option>
+            <option value="Englisch">Englisch</option>
+            <option value="Französisch">Französisch</option>
+            <option value="Spanisch">Spanisch</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+      <button type="button" class="vt-btn vt-btn-primary vt-btn-sm" onclick="openScannerFromEditor()"><svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.5"/></svg> Foto-Tabelle scannen</button>
+      <button type="button" class="vt-btn vt-btn-sm" onclick="toggleBulkPasteBox()"><svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l1 2h3v14H5V6h3z"/><path d="M9 4a3 3 0 0 1 6 0M8 11h8M8 15h8"/></svg> Text / Liste einfügen</button>
+    </div>
+
+    <div id="bulkPasteBox" class="vt-card-box" style="display:none;">
+      <label class="vt-label" for="bulkPasteTextarea">Eine Vokabel pro Zeile (getrennt mit Tab, <code>=</code>, <code>;</code> oder <code> - </code>):</label>
+      <textarea class="vt-textarea" id="bulkPasteTextarea" rows="4" placeholder="to achieve = erreichen&#10;reliable = zuverlässig"></textarea>
+      <div style="display:flex;justify-content:flex-end;margin-top:8px;">
+        <button type="button" class="vt-btn vt-btn-primary vt-btn-sm" onclick="importBulkLines()">Zeilen hinzufügen</button>
+      </div>
+    </div>
+
+    <div class="vt-set-list" id="editorCardsContainer"></div>
+
+    <button type="button" class="vt-btn" style="width:100%;margin-top:12px;" onclick="addEditorCardRow('','')"><svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Karte hinzufügen</button>
+  </section>
+
+  <!-- ==================== 7. STUFE 1: CLIENT-SIDE SMART FOTO-SCANNER ==================== -->
+  <section id="screen-scanner" class="vt-screen">
+    <div class="vt-topbar">
+      <button class="vt-icon-btn" type="button" aria-label="Schließen" onclick="closeScannerScreen()"><svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      <div style="flex:1;min-width:0;">
+        <h2 class="vt-page-title" style="font-size:1.25rem;">Smart Foto-Scanner</h2>
+      </div>
+    </div>
+
+    <!-- Schritt 1: Foto laden -->
+    <div id="scannerStepUpload">
+      <section id="ai-scanner-box" class="scanner-card">
+        <h3>KI-Buchscanner (Alle Verlage &amp; Layouts)</h3>
+
+        <div class="upload-row">
+          <label for="vocab-image-input" class="upload-btn">Buchseiten auswählen (Mehrfachauswahl möglich)</label>
+          <input type="file" id="vocab-image-input" accept="image/*" multiple hidden />
+        </div>
+        <p class="scanner-privacy-note">Dein Bild wird zur Erkennung an Google Gemini gesendet. Der API-Key liegt serverseitig bei Cloudflare. Lokal testen kannst du den Scanner mit „npx wrangler pages dev .“.</p>
+        <p id="scan-status" class="status-text" role="status" aria-live="polite"></p>
+
+        <div id="scan-preview-container" style="display:none;">
+          <h4 style="margin-bottom:8px;">Erkannte Vokabeln prüfen &amp; übernehmen:</h4>
+          <div id="scan-preview-list"></div>
+          <button type="button" class="vt-btn vt-btn-primary" id="import-scanned-btn" disabled>Alle in Vokabelliste übernehmen</button>
+        </div>
+      </section>
+
+      <div class="vt-dropzone" id="scannerDropzone">
+        <div class="vt-scanner-upload-icon" aria-hidden="true"><svg class="vt-svg-xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.5"/></svg></div>
+        <h3 style="margin-bottom:6px;">Vokabelseite fotografieren oder wählen</h3>
+        <p class="vt-subtitle" style="max-width:440px;margin:0 auto 16px;">
+          Beim klassischen Browser-OCR bleibt dein Foto auf dem Gerät. Der KI-Scanner oben sendet das Bild zur Erkennung an Google Gemini.
+        </p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <label class="vt-btn vt-btn-primary" style="cursor:pointer;">
+            <svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.5"/></svg> Kamera / Foto wählen
+            <input type="file" id="scannerFileInput" accept="image/*" style="display:none;" onchange="handleScannerFileSelect(event)" />
+          </label>
+          <button type="button" class="vt-btn" onclick="loadSyntheticDemoPage()"><svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M8 15h8"/></svg> Demo-Buchseite testen</button>
+        </div>
+      </div>
+
+      <div class="vt-card-box" style="margin-top:14px;">
+        <div style="font-weight:700;font-size:0.9rem;margin-bottom:6px;">Tipps für beste Browser-OCR:</div>
+        <ul style="font-size:0.83rem;color:var(--vt-text-muted);padding-left:18px;display:flex;flex-direction:column;gap:4px;">
+          <li>Ziehe im nächsten Schritt den <strong>grünen Rahmen</strong> eng um die Vokabeltabelle (ohne Seitenzahlen/Bilder).</li>
+          <li>Wähle im nächsten Schritt <strong>2 oder 3 Spalten</strong> und richte die Trennlinien aus. Standardmäßig wird Deutsch zur Vorderseite.</li>
+          <li>Bei schief fotografierten Seiten ziehst du die <strong>Enden einer Trennlinie einzeln</strong>, bis sie dem Tabellenverlauf folgt.</li>
+          <li>Unsichere Wörter werden danach <strong>gelb markiert</strong> und lassen sich direkt neben dem Foto korrigieren.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Schritt 2: Interaktiver Tabellen-Cropper + manuelle Spaltentrennlinien -->
+    <div id="scannerStepCrop" style="display:none;">
+      <div class="vt-card-box" style="padding:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <span style="font-weight:700;font-size:0.9rem;">1. Tabelle eingrenzen &amp; Spalten trennen</span>
+          <label class="vt-btn vt-btn-sm" style="cursor:pointer;">
+            <svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.5-3"/></svg> Anderes Bild
+            <input type="file" accept="image/*" style="display:none;" onchange="handleScannerFileSelect(event)" />
+          </label>
+        </div>
+
+        <div class="vt-cropper-wrap" id="cropperContainer">
+          <canvas id="scannerCropCanvas"></canvas>
+        </div>
+
+        <div class="vt-toolbar-row" style="justify-content:space-between;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <strong style="font-size:0.82rem;">Spalten:</strong>
+            <button type="button" class="vt-btn vt-btn-sm vt-btn-primary" id="scannerTwoColumnsBtn" aria-pressed="true" onclick="setScannerColumnCount(2)">2 Spalten</button>
+            <button type="button" class="vt-btn vt-btn-sm" id="scannerThreeColumnsBtn" aria-pressed="false" onclick="setScannerColumnCount(3)">3 Spalten</button>
+          </div>
+        </div>
+        <div style="font-size:0.76rem;color:var(--vt-text-muted);margin-top:-2px;margin-bottom:8px;">
+          Standard: rechte Spalte Deutsch (Vorderseite), linke Fremdsprache (Rückseite).
+          Bei 3 Spalten wird die mittlere Beispiel-/Definitionsspalte standardmäßig ausgelassen.
+          <label id="scannerExtraColumnOption" style="display:none;align-items:center;gap:6px;margin-top:6px;color:var(--vt-text);">
+            <input type="checkbox" id="scannerIncludeExtraColumn" style="accent-color:var(--vt-green-bright);" onchange="scannerIncludeExtraColumn = this.checked;" />
+            Beispiel-/Definitionsspalte auf der Rückseite mit übernehmen
+          </label>
+        </div>
+
+        <div class="vt-toolbar-row">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="vt-btn vt-btn-sm" aria-label="90 Grad nach links drehen" onclick="rotateScannerImage(-90)"><svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12"/></svg> 90°</button>
+            <button type="button" class="vt-btn vt-btn-sm" aria-label="90 Grad nach rechts drehen" onclick="rotateScannerImage(90)"><svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h2"/></svg> 90°</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <label for="ocrLangSelect" style="font-size:0.8rem;color:var(--vt-text-muted);">Sprache:</label>
+            <select id="ocrLangSelect" class="vt-select" style="width:auto;padding:5px 8px;font-size:0.82rem;">
+              <option value="deu+eng" selected>Deutsch + Englisch</option>
+              <option value="deu+fra">Deutsch + Französisch</option>
+              <option value="deu+spa">Deutsch + Spanisch</option>
+              <option value="deu+lat">Deutsch + Latein</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="button" class="vt-btn vt-btn-primary" style="width:100%;padding:13px;font-size:0.96rem;" id="runBrowserOcrBtn" onclick="runClientSideTableOCR()">
+          <svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg> Speichern &amp; Erkennen
+        </button>
+      </div>
+
+      <div id="ocrProgressBox" class="vt-ocr-progress" style="display:none;">
+        <div style="display:flex;justify-content:space-between;font-size:0.86rem;font-weight:700;">
+          <span id="ocrStatusLabel">OCR-Engine wird geladen…</span>
+          <span class="tabular" id="ocrPercentLabel">0 %</span>
+        </div>
+        <div class="vt-ocr-bar"><div id="ocrProgressFill"></div></div>
+      </div>
+    </div>
+
+    <!-- Schritt 3: Split-Screen-Prüfansicht mit gelb markierten unsicheren Wörtern -->
+    <div id="scannerStepReview" style="display:none;">
+      <div class="vt-split-review">
+        <div class="vt-split-image-pane">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;">
+            <span style="font-size:0.78rem;font-weight:700;color:#f5f6f7;">ORIGINAL-AUSSCHNITT (ZEILEN-SYNC)</span>
+            <button type="button" class="vt-btn vt-btn-sm" onclick="backToCropStep()"><svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v14a2 2 0 0 0 2 2h12M3 7h14a2 2 0 0 1 2 2v12"/></svg> Rahmen anpassen</button>
+          </div>
+          <div class="vt-split-image-scroll" id="splitImageScroll">
+            <canvas id="reviewSourceCanvas"></canvas>
+          </div>
+        </div>
+
+        <div class="vt-card-box" style="margin-bottom:0;padding:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong id="reviewCountBadge" class="tabular">0 Vokabeln</strong>
+              <span id="reviewWarnBadge" class="vt-badge-pill warn">0 unsichere Wörter</span>
+              <span id="reviewMissingBadge" class="vt-badge-pill warn" style="display:none;">0 unvollständige Zeilen</span>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="vt-btn vt-btn-sm" onclick="swapAllReviewColumns()"><svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h15l-3-3m3 3-3 3M20 17H5l3 3m-3-3 3-3"/></svg> Alle Spalten tauschen</button>
+              <button type="button" class="vt-btn vt-btn-sm" onclick="addReviewRow()"><svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Zeile</button>
+            </div>
+          </div>
+
+          <div class="vt-review-table" id="reviewRowsContainer"></div>
+        </div>
+
+        <div class="vt-card-box">
+          <label class="vt-label" for="scannerTargetSetSelect">Ziel-Set für den Import</label>
+          <select class="vt-select" id="scannerTargetSetSelect" style="margin-bottom:10px;" onchange="toggleScannerNewSetTitle()">
+            <option value="__new__">+ Als neues Vokabel-Set speichern</option>
+          </select>
+          <div id="scannerNewSetTitleWrap" style="margin-bottom:12px;">
+            <label class="vt-label" for="scannerNewSetTitleInput">Name des neuen Sets</label>
+            <input type="text" class="vt-input" id="scannerNewSetTitleInput" placeholder="z. B. Buchseite Scan" />
+          </div>
+          <button type="button" class="vt-btn vt-btn-primary" style="width:100%;padding:13px;font-size:0.96rem;" onclick="commitScannedVocabulary()">
+            <svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg> Vokabeln übernehmen &amp; speichern
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 8. STATISTIK & BACKUP ==================== -->
+  <section id="screen-stats" class="vt-screen">
+    <div class="vt-topbar">
+      <div>
+        <h1 class="vt-page-title">Fortschritt</h1>
+        <div class="vt-subtitle">Lokale Lernstatistik &amp; Datensicherung</div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;">
+      <div class="vt-card-box" style="text-align:center;margin-bottom:0;">
+        <div class="tabular" style="font-size:1.5rem;font-weight:800;color:var(--vt-green-bright);" id="statTotalCards">0</div>
+        <div class="vt-subtitle">Vokabeln</div>
+      </div>
+      <div class="vt-card-box" style="text-align:center;margin-bottom:0;">
+        <div class="tabular" style="font-size:1.5rem;font-weight:800;color:var(--vt-green-bright);" id="statMasteredCards">0</div>
+        <div class="vt-subtitle">Gemeistert</div>
+      </div>
+      <div class="vt-card-box" style="text-align:center;margin-bottom:0;">
+        <div class="tabular" style="font-size:1.5rem;font-weight:800;color:var(--vt-gold);" id="statStreakDays">1</div>
+        <div class="vt-subtitle">Lerntage</div>
+      </div>
+    </div>
+
+    <div class="vt-card-box">
+      <h3 style="font-size:1rem;margin-bottom:6px;">Datensicherung (JSON)</h3>
+      <p class="vt-subtitle" style="margin-bottom:12px;">
+        Alle Sets und Fotos werden lokal auf deinem Gerät verarbeitet und gespeichert. Exportiere hier jederzeit ein Backup.
+      </p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button type="button" class="vt-btn vt-btn-primary" onclick="exportAllSetsBackup()"><svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v4h14v-4"/></svg> Alle Sets sichern</button>
+        <label class="vt-btn" style="cursor:pointer;">
+          <svg class="vt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L8 8m4-4 4 4M5 17v4h14v-4"/></svg> Backup importieren
+          <input type="file" accept=".json" style="display:none;" onchange="importSetsBackup(event)" />
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-style" class="vt-screen">
+    <div class="vt-card-box style-settings-card">
+      <div class="vt-group-label">STIL</div>
+      <div class="style-theme-grid">
+        <label class="style-theme-card">
+          <input type="radio" name="ui-style" id="style-glass" value="glass" checked />
+          <span class="style-theme-name">Glass</span>
+          <span class="style-theme-preview style-theme-preview-glass"><span class="style-preview-panel"></span><span class="style-preview-line"></span></span>
+        </label>
+        <label class="style-theme-card">
+          <input type="radio" name="ui-style" id="style-standard" value="standard" />
+          <span class="style-theme-name">Pastell</span>
+          <span class="style-theme-preview style-theme-preview-pastel"><span class="style-preview-panel"></span><span class="style-preview-line"></span></span>
+        </label>
+        <label class="style-theme-card">
+          <input type="radio" name="ui-style" id="style-paper" value="paper" />
+          <span class="style-theme-name">Papier &amp; Tinte</span>
+          <span class="style-theme-preview style-theme-preview-paper"><span class="style-preview-panel"></span><span class="style-preview-line"></span></span>
+        </label>
+        <label class="style-theme-card">
+          <input type="radio" name="ui-style" id="style-neumorph" value="neumorph" />
+          <span class="style-theme-name">Neumorphismus</span>
+          <span class="style-theme-preview style-theme-preview-soft"><span class="style-preview-panel"></span><span class="style-preview-line"></span></span>
+        </label>
+        <label class="style-theme-card">
+          <input type="radio" name="ui-style" id="style-brutalism" value="brutalism" />
+          <span class="style-theme-name">Neo-Brutalismus</span>
+          <span class="style-theme-preview style-theme-preview-brutal"><span class="style-preview-panel"></span><span class="style-preview-line"></span></span>
+        </label>
+        <label class="style-theme-card">
+          <input type="radio" name="ui-style" id="style-clay" value="clay" />
+          <span class="style-theme-name">Claymorphism</span>
+          <span class="style-theme-preview style-theme-preview-clay"><span class="style-preview-panel"></span><span class="style-preview-line"></span></span>
+        </label>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="vtToast" class="vt-toast" role="status" aria-live="polite"></div>
+
+<script>
+const VT_ICON_PATHS = Object.freeze({
+  folder: '<path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h4l2 2h6a2.5 2.5 0 0 1 2.5 2.5v8A2.5 2.5 0 0 1 18 20H6a2.5 2.5 0 0 1-2.5-2.5z"/><path d="M7 10h10M7 13h8"/>',
+  cards: '<rect x="7" y="4" width="13" height="16" rx="2"/><path d="M4 8v11a2 2 0 0 0 2 2h10M10 8h7M10 12h7"/>',
+  book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M4 5.5v14A2.5 2.5 0 0 1 6.5 17H20M8 7h8M8 10.5h8"/>',
+  camera: '<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.5"/>',
+  scan: '<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><path d="M7 9h10v7H7z"/><circle cx="12" cy="12.5" r="2"/>',
+  chart: '<path d="M4 20V5M4 20h17"/><path d="M8 16v-4h3v4M14 16V8h3v8"/>',
+  palette: '<path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.5-3.3 1.5 1.5 0 0 1 1.2-2.5H18a3 3 0 0 0 3-3c0-5.1-4-9.2-9-9.2z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>',
+  pencil: '<path d="m4 20 2-6L17 3l4 4L10 18z"/><path d="m14 6 4 4M4 20l6-2"/>',
+  bolt: '<path d="m13 2-9 12h7l-1 8 10-13h-7z"/>',
+  download: '<path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v4h14v-4"/>',
+  upload: '<path d="M12 16V4m0 0L8 8m4-4 4 4M5 17v4h14v-4"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/>',
+  settings: '<path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/><path d="m19.4 15 .1.1 1.2 1-1.6 2.8-1.5-.6a7.7 7.7 0 0 1-1.6.9l-.3 1.6h-3.2l-.3-1.6a7.7 7.7 0 0 1-1.6-.9l-1.5.6-1.6-2.8 1.2-1a7.2 7.2 0 0 1 0-1.9l-1.2-1 1.6-2.8 1.5.6a7.7 7.7 0 0 1 1.6-.9l.3-1.6h3.2l.3 1.6a7.7 7.7 0 0 1 1.6.9l1.5-.6 1.6 2.8-1.2 1a7.2 7.2 0 0 1 0 1.8z"/>',
+  shuffle: '<path d="m16 3 4 4-4 4M4 7h3c5 0 5 10 10 10h3M16 13l4 4-4 4M4 17h3c1.7 0 2.8-1.2 3.7-2.8M13 9.8C14 8.2 15 7 17 7h3"/>',
+  speaker: '<path d="M4 10v4h4l5 4V6l-5 4z"/><path d="M17 9a5 5 0 0 1 0 6m2-9a8 8 0 0 1 0 12"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/>',
+  clipboard: '<path d="M9 4h6l1 2h3v14H5V6h3z"/><path d="M9 4a3 3 0 0 1 6 0M8 11h8M8 15h8"/>',
+  refresh: '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.5-3"/>',
+  search: '<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/>',
+  crop: '<path d="M7 3v14a2 2 0 0 0 2 2h12M3 7h14a2 2 0 0 1 2 2v12"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  check: '<path d="m5 12 4 4L19 6"/>',
+  arrowUp: '<path d="m5 12 7-7 7 7M12 5v14"/>',
+  circle: '<circle cx="12" cy="12" r="7"/>',
+  party: '<path d="m4 20 7-14 3 8 6 2z"/><path d="m15 4 .5-2M20 8l2-.5M5 5 3 3M17 15l3 2"/>',
+  arrowLeft: '<path d="m14 5-7 7 7 7M7 12h13"/>',
+  arrowRight: '<path d="m10 5 7 7-7 7M17 12H4"/>',
+  swap: '<path d="M4 7h15l-3-3m3 3-3 3M20 17H5l3 3m-3-3 3-3"/>',
+  columns: '<path d="M4 4h16v16H4zM12 4v16"/>',
+  star: '<path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'
+});
+
+function vtIcon(name, sizeClass = '') {
+  const paths = VT_ICON_PATHS[name];
+  if (!paths) throw new Error(`Unknown VokabelStudio icon: ${name}`);
+  return `<svg class="vt-svg ${sizeClass}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+}
+
+const STORAGE_KEY_SETS = 'vt_sets_v2';
+const STORAGE_KEY_STATS = 'vt_stats_v2';
+
+let vocabSets = [];
+let userStats = { streak: 1, lastActiveDate: new Date().toISOString().slice(0, 10) };
+let currentSetId = null;
+let editingSetId = null;
+let scannerReturnScreen = 'library';
+let scannerPresetTargetSetId = null;
+
+// Study state
+let studyDeck = [];
+let studyIndex = 0;
+let studyReverse = false;
+let studyMissed = [];
+let studyKnownCount = 0;
+let studyRatingHistory = [];
+let studyStarredOnly = false;
+let studyAdvanceTimer = null;
+let studyPillTimers = { learning: null, known: null };
+let studyPointer = null;
+let studyLastSwipeAt = 0;
+let studyIsAdvancing = false;
+let learnDeck = [];
+let learnIndex = 0;
+let learnReverse = false;
+let learnAnswered = false;
+let learnCurrentQuestion = null;
+let matchTimerInterval = null;
+let matchStartTime = 0;
+let matchSelectedTile = null;
+let matchRemainingPairs = 0;
+
+// Client-side Photo Scanner state
+let scannerSourceImage = null;
+let scannerRotationDeg = 0;
+const scannerEnhanceEnabled = true;
+let scannerWorkCanvas = document.createElement('canvas');
+let scannerCropBox = { x: 0.06, y: 0.08, w: 0.88, h: 0.84 };
+let scannerColumnCount = 2;
+let scannerSplitLines = [{ top: 0.48, bottom: 0.48 }];
+let scannerIncludeExtraColumn = false;
+let activeCropHandle = null;
+let cropDragStart = null;
+let croppedRegionCanvas = document.createElement('canvas');
+let reviewRowsData = [];
+let focusedReviewRowIndex = -1;
+
+/* ============================================================================
+   INITIALISIERUNG & BEISPIEL-SET
+   ============================================================================ */
+function createDefaultSets() {
+  return [
+    {
+      id: 'vt-demo-unit4',
+      title: 'Englisch – Beispielset (Unit 4)',
+      frontLang: 'Englisch',
+      backLang: 'Deutsch',
+      createdAt: new Date().toISOString(),
+      cards: [
+        { id: 'c1', front: 'to achieve', back: 'erreichen, schaffen', box: 1 },
+        { id: 'c2', front: 'environment', back: 'Umwelt, Umgebung', box: 2 },
+        { id: 'c3', front: 'reliable', back: 'zuverlässig', box: 0 },
+        { id: 'c4', front: 'to encourage', back: 'ermutigen, fördern', box: 0 },
+        { id: 'c5', front: 'opportunity', back: 'Gelegenheit, Chance', box: 1 },
+        { id: 'c6', front: 'nevertheless', back: 'trotzdem, dennoch', box: 0 }
+      ]
+    }
+  ];
+}
+
+function loadAppData() {
+  try {
+    const rawSets = localStorage.getItem(STORAGE_KEY_SETS);
+    const parsed = rawSets ? JSON.parse(rawSets) : null;
+    vocabSets = Array.isArray(parsed) && parsed.length ? parsed : createDefaultSets();
+  } catch (e) {
+    vocabSets = createDefaultSets();
+  }
+
+  try {
+    const rawStats = localStorage.getItem(STORAGE_KEY_STATS);
+    if (rawStats) userStats = { ...userStats, ...JSON.parse(rawStats) };
+    const today = new Date().toISOString().slice(0, 10);
+    if (userStats.lastActiveDate !== today) {
+      userStats.streak = (userStats.streak || 1) + 1;
+      userStats.lastActiveDate = today;
+      saveStats();
+    }
+  } catch (e) {}
+}
+
+function saveSets() {
+  try {
+    localStorage.setItem(STORAGE_KEY_SETS, JSON.stringify(vocabSets));
+  } catch (e) {
+    showToast('Speicher voll – bitte JSON-Backup herunterladen.');
+  }
+}
+
+function saveStats() {
+  try {
+    localStorage.setItem(STORAGE_KEY_STATS, JSON.stringify(userStats));
+  } catch (e) {}
+}
+
+function showToast(msg) {
+  const el = document.getElementById('vtToast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._vtToastTimer);
+  window._vtToastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+/* ============================================================================
+   NAVIGATION
+   ============================================================================ */
+function navigateTo(screenName) {
+  closeAppSwitcher();
+  document.querySelector('.vt-app').classList.toggle('vt-flashcards-active', screenName === 'flashcards');
+  document.querySelectorAll('.vt-screen').forEach(s => s.classList.remove('active'));
+  const target = document.getElementById(`screen-${screenName}`);
+  if (target) target.classList.add('active');
+
+  const immersive = ['flashcards', 'learn', 'match'].includes(screenName);
+  document.querySelector('.vt-site-header').classList.toggle('hidden', immersive);
+  const navScreen = ['set-detail', 'create-set', 'flashcards', 'learn', 'match'].includes(screenName)
+    ? 'library'
+    : screenName;
+
+  document.querySelectorAll('.nav-tab').forEach(btn => {
+    const active = btn.dataset.nav === navScreen;
+    btn.classList.toggle('active', active);
+    if (active) btn.setAttribute('aria-current', 'page');
+    else btn.removeAttribute('aria-current');
+  });
+
+  if (screenName === 'library') renderLibrary();
+  if (screenName === 'set-detail') renderSetDetail();
+  if (screenName === 'stats') renderStatsScreen();
+}
+
+function toggleAppSwitcher() {
+  const menu = document.getElementById('appMenu');
+  const button = document.getElementById('appSwitcherBtn');
+  const open = menu.classList.toggle('open');
+  button.setAttribute('aria-expanded', String(open));
+}
+
+function closeAppSwitcher() {
+  document.getElementById('appMenu').classList.remove('open');
+  document.getElementById('appSwitcherBtn').setAttribute('aria-expanded', 'false');
+}
+
+/* ============================================================================
+   BIBLIOTHEK
+   ============================================================================ */
+function renderLibrary() {
+  const container = document.getElementById('libraryContent');
+  container.innerHTML = '';
+
+  const totalCards = vocabSets.reduce((sum, s) => sum + s.cards.length, 0);
+  document.getElementById('libStatsSubtitle').textContent =
+    `${vocabSets.length} Set${vocabSets.length === 1 ? '' : 's'} · ${totalCards} Vokabeln`;
+
+  const filtered = vocabSets;
+
+  if (!filtered.length) {
+    container.innerHTML = `
+      <div class="vt-card-box" style="text-align:center;padding:28px 16px;">
+        <p style="color:var(--vt-text-muted);margin-bottom:12px;">Noch keine Vokabel-Sets vorhanden.</p>
+        <button type="button" class="vt-btn vt-btn-primary" onclick="openScannerScreen(null)">${vtIcon('camera')} Erste Buchseite scannen</button>
+      </div>`;
+    return;
+  }
+
+  const label = document.createElement('div');
+  label.className = 'vt-group-label';
+  label.textContent = 'DEINE VOKABEL-SETS';
+  container.appendChild(label);
+
+  const list = document.createElement('div');
+  list.className = 'vt-set-list';
+
+  filtered.forEach(set => {
+    const mastered = set.cards.filter(c => (c.box || 0) >= 2).length;
+    const pct = set.cards.length ? Math.round((mastered / set.cards.length) * 100) : 0;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'vt-set-item';
+    btn.onclick = () => {
+      currentSetId = set.id;
+      navigateTo('set-detail');
+    };
+
+    btn.innerHTML = `
+      <div class="vt-set-icon">${vtIcon('folder', 'vt-svg-xl')}</div>
+      <div class="vt-set-info">
+        <div class="vt-set-title">${escapeHtml(set.title)}</div>
+        <div class="vt-set-meta">
+          <span class="tabular">${set.cards.length} Begriffe</span>
+          <span>·</span>
+          <span>${escapeHtml(set.frontLang || 'EN')} → ${escapeHtml(set.backLang || 'DE')}</span>
+          <span>·</span>
+          <span class="tabular" style="color:var(--vt-green-bright);">${pct}% gelernt</span>
+        </div>
+      </div>
+      <div class="vt-progress-mini" title="${pct}% gemeistert">
+        <span style="width:${pct}%;"></span>
+      </div>
+    `;
+    list.appendChild(btn);
+  });
+
+  container.appendChild(list);
+}
+
+/* ============================================================================
+   SET-DETAILS
+   ============================================================================ */
+function getCurrentSet() {
+  return vocabSets.find(s => s.id === currentSetId) || vocabSets[0] || null;
+}
+
+function renderSetDetail() {
+  const set = getCurrentSet();
+  if (!set) {
+    navigateTo('library');
+    return;
+  }
+  currentSetId = set.id;
+  const mastered = set.cards.filter(c => (c.box || 0) >= 2).length;
+  document.getElementById('detailSetTitle').textContent = set.title;
+  document.getElementById('detailSetMeta').textContent =
+    `${set.cards.length} Begriffe · ${mastered} gemeistert · ${set.frontLang} → ${set.backLang}`;
+
+  const list = document.getElementById('detailWordList');
+  list.innerHTML = '';
+
+  if (!set.cards.length) {
+    list.innerHTML = `<div class="vt-card-box" style="text-align:center;color:var(--vt-text-muted);">Dieses Set enthält noch keine Vokabeln.</div>`;
+    return;
+  }
+
+  set.cards.forEach(card => {
+    const row = document.createElement('div');
+    row.className = 'vt-word-row';
+    const statusColor = (card.box || 0) >= 2 ? 'var(--vt-green-bright)' : (card.box === 1 ? 'var(--vt-gold)' : 'var(--vt-text-dim)');
+    row.innerHTML = `
+      <span style="width:9px;height:9px;border-radius:50%;background:${statusColor};flex-shrink:0;" title="Lernstand"></span>
+      <div class="vt-word-pair">
+        <div class="vt-word-term">${escapeHtml(card.front)}</div>
+        <div class="vt-word-def">${escapeHtml(card.back)}</div>
+      </div>
+      <button type="button" class="vt-icon-btn" aria-label="Vorlesen" onclick="speakText(${JSON.stringify(card.front)}, ${JSON.stringify(set.frontLang)})">${vtIcon('speaker')}</button>
+    `;
+    const metadata = [
+      card.phonetic && `Aussprache: ${card.phonetic}`,
+      card.notes,
+      card.definition && `Definition: ${card.definition}`,
+      card.example && `Beispiel: ${card.example}`,
+      Array.isArray(card.synonyms) && card.synonyms.length && `Synonyme: ${card.synonyms.join(', ')}`,
+      Array.isArray(card.antonyms) && card.antonyms.length && `Gegenteile: ${card.antonyms.join(', ')}`
+    ].filter(Boolean);
+    if (metadata.length) {
+      const details = document.createElement('div');
+      details.className = 'vt-word-def';
+      details.textContent = metadata.join(' · ');
+      row.querySelector('.vt-word-pair').appendChild(details);
+    }
+    list.appendChild(row);
+  });
+}
+
+function resetSetProgress() {
+  const set = getCurrentSet();
+  if (!set) return;
+  set.cards.forEach(c => { c.box = 0; });
+  saveSets();
+  renderSetDetail();
+  showToast('Lernfortschritt für dieses Set zurückgesetzt.');
+}
+
+function deleteCurrentSet() {
+  const set = getCurrentSet();
+  if (!set) return;
+  if (!window.confirm(`Set "${set.title}" wirklich löschen?`)) return;
+  vocabSets = vocabSets.filter(s => s.id !== set.id);
+  saveSets();
+  showToast('Set gelöscht.');
+  navigateTo('library');
+}
+
+function exportSetJSON() {
+  const set = getCurrentSet();
+  if (!set) return;
+  const blob = new Blob([JSON.stringify(set, null, 2)], { type: 'application/json' });
+  downloadFile(blob, `${set.title.replace(/[^a-z0-9äöüß_-]/gi, '_')}.json`);
+  showToast('Set als JSON exportiert.');
+}
+
+/* ============================================================================
+   LERNMODI: KARTEIKARTEN, SCHREIBEN, ZUORDNEN
+   ============================================================================ */
+function startFlashcardsMode(customCards = null) {
+  const set = getCurrentSet();
+  if (!set || !set.cards.length) {
+    showToast('Bitte zuerst Vokabeln hinzufügen.');
+    return;
+  }
+  const cards = (customCards || set.cards).filter(card => !studyStarredOnly || card.starred);
+  if (!cards.length) {
+    showToast('In diesem Set sind noch keine Karten markiert.');
+    return;
+  }
+  studyDeck = cards.map(card => ({ ...card }));
+  studyIndex = 0;
+  studyMissed = [];
+  studyKnownCount = 0;
+  studyRatingHistory = [];
+  studyIsAdvancing = false;
+  clearTimeout(studyAdvanceTimer);
+  updateFlashcardSettingsUI();
+  document.getElementById('fcActiveStage').style.display = 'flex';
+  document.getElementById('fcSummaryStage').style.display = 'none';
+  navigateTo('flashcards');
+  renderFlashcard();
+}
+
+function renderFlashcard() {
+  const set = getCurrentSet();
+  const cardElement = document.getElementById('fcCard');
+  const progressBar = document.querySelector('#screen-flashcards .vt-study-progress-bar');
+  if (studyIndex >= studyDeck.length) {
+    studyIsAdvancing = false;
+    document.getElementById('fcActiveStage').style.display = 'none';
+    document.getElementById('fcSummaryStage').style.display = 'block';
+    document.getElementById('fcProgressFill').style.width = '100%';
+    progressBar.setAttribute('aria-valuenow', '100');
+    const neutralCount = studyDeck.length - studyKnownCount - studyMissed.length;
+    document.getElementById('fcSummaryText').textContent =
+      `${studyKnownCount} einfach · ${studyMissed.length} zum Wiederholen · ${neutralCount} neutral oder unbewertet.`;
+    document.getElementById('fcRetryMissedBtn').style.display = studyMissed.length ? 'inline-flex' : 'none';
+    document.getElementById('fcCounter').textContent = `${studyDeck.length} / ${studyDeck.length}`;
+    updateFlashcardStatusCounts();
+    updateFlashcardControls();
+    return;
+  }
+
+  const card = studyDeck[studyIndex];
+  studyIsAdvancing = false;
+  cardElement.classList.remove('flipped', 'dragging', 'swipe-left', 'swipe-right', 'exit-left', 'exit-right');
+  cardElement.style.removeProperty('--swipe-x');
+  cardElement.style.removeProperty('--swipe-rotation');
+  document.getElementById('fcReaction').style.opacity = '0';
+  document.getElementById('fcCounter').textContent = `${studyIndex + 1} / ${studyDeck.length}`;
+  const progress = Math.round((studyIndex / studyDeck.length) * 100);
+  document.getElementById('fcProgressFill').style.width = `${progress}%`;
+  progressBar.setAttribute('aria-valuenow', String(progress));
+
+  const frontText = studyReverse ? card.back : card.front;
+  const backText = studyReverse ? card.front : card.back;
+  document.getElementById('fcFrontText').textContent = frontText;
+  document.getElementById('fcBackText').textContent = backText;
+  cardElement.setAttribute('aria-label', `${frontText}. Antippen oder Leertaste zum Umdrehen.`);
+
+  const nextCard = studyDeck[studyIndex + 1];
+  const preview = document.getElementById('fcCardPreview');
+  preview.style.display = nextCard ? 'flex' : 'none';
+  document.getElementById('fcPreviewWord').textContent = nextCard
+    ? (studyReverse ? nextCard.back : nextCard.front)
+    : '';
+
+  document.querySelectorAll('.vt-flashcard-star').forEach(button => {
+    button.classList.toggle('active', !!card.starred);
+    button.setAttribute('aria-pressed', String(!!card.starred));
+    button.setAttribute('aria-label', card.starred ? 'Markierung entfernen' : 'Karte als schwierig markieren');
+    button.innerHTML = vtIcon('star');
+  });
+  updateFlashcardStatusCounts();
+  updateFlashcardSettingsUI();
+  updateFlashcardControls();
+}
+
+function flipFlashcard() {
+  if (studyIsAdvancing || studyIndex >= studyDeck.length) return;
+  document.getElementById('fcCard').classList.toggle('flipped');
+}
+
+function rateFlashcard(known) {
+  if (studyIsAdvancing) return;
+  const set = getCurrentSet();
+  const current = studyDeck[studyIndex];
+  if (!current) return;
+  const original = set?.cards.find(c => c.id === current.id);
+  const previousBox = original ? original.box : current.box;
+  current.box = known ? Math.min(3, (current.box || 0) + 1) : 0;
+  if (original) original.box = current.box;
+  saveSets();
+
+  studyRatingHistory.push({ index: studyIndex, cardId: current.id, known, previousBox });
+  if (known) studyKnownCount++;
+  else studyMissed.push(current);
+
+  studyIsAdvancing = true;
+  const cardElement = document.getElementById('fcCard');
+  cardElement.classList.add(known ? 'exit-right' : 'exit-left');
+  flashFlashcardStatus(known);
+  updateFlashcardControls();
+  clearTimeout(studyAdvanceTimer);
+  studyAdvanceTimer = setTimeout(() => {
+    studyAdvanceTimer = null;
+    studyIndex++;
+    renderFlashcard();
+  }, 290);
+}
+
+function retryMissedFlashcards() {
+  if (studyMissed.length) startFlashcardsMode(studyMissed);
+}
+
+function toggleStudyDirection() {
+  studyReverse = !studyReverse;
+  renderFlashcard();
+}
+
+function shuffleStudyDeck() {
+  for (let i = studyDeck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [studyDeck[i], studyDeck[j]] = [studyDeck[j], studyDeck[i]];
+  }
+  studyIndex = 0;
+  studyKnownCount = 0;
+  studyMissed = [];
+  studyRatingHistory = [];
+  studyIsAdvancing = false;
+  clearTimeout(studyAdvanceTimer);
+  renderFlashcard();
+  showToast('Karten gemischt.');
+}
+
+function toggleFlashcardSettings() {
+  const button = document.getElementById('fcSettingsButton');
+  const popover = document.getElementById('fcSettingsPopover');
+  const isOpen = popover.classList.toggle('open');
+  button.setAttribute('aria-expanded', String(isOpen));
+}
+
+function closeFlashcardSettings() {
+  document.getElementById('fcSettingsPopover').classList.remove('open');
+  document.getElementById('fcSettingsButton').setAttribute('aria-expanded', 'false');
+}
+
+function updateFlashcardSettingsUI() {
+  const direction = document.getElementById('fcDirectionLabel');
+  const filter = document.getElementById('fcStarredFilterButton');
+  if (!direction || !filter) return;
+  direction.textContent = studyReverse ? 'Rückseite zuerst' : 'Vorderseite zuerst';
+  filter.setAttribute('aria-pressed', String(studyStarredOnly));
+  document.getElementById('fcStarredFilterState').innerHTML = studyStarredOnly
+    ? vtIcon('check')
+    : vtIcon('circle');
+}
+
+function toggleFlashcardStarFilter() {
+  const nextValue = !studyStarredOnly;
+  const set = getCurrentSet();
+  if (nextValue && !set?.cards.some(card => card.starred)) {
+    showToast('Markiere zuerst Karten, um diesen Filter zu nutzen.');
+    return;
+  }
+  studyStarredOnly = nextValue;
+  closeFlashcardSettings();
+  startFlashcardsMode();
+}
+
+function toggleStudyCardStar() {
+  const set = getCurrentSet();
+  const card = studyDeck[studyIndex];
+  if (!card || studyIsAdvancing) return;
+  card.starred = !card.starred;
+  const original = set?.cards.find(item => item.id === card.id);
+  if (original) original.starred = card.starred;
+  saveSets();
+  document.querySelectorAll('.vt-flashcard-star').forEach(button => {
+    button.classList.toggle('active', card.starred);
+    button.setAttribute('aria-pressed', String(card.starred));
+    button.setAttribute('aria-label', card.starred ? 'Markierung entfernen' : 'Karte als schwierig markieren');
+    button.innerHTML = vtIcon('star');
+  });
+}
+
+function updateFlashcardStatusCounts() {
+  document.getElementById('fcLearningCount').textContent = String(studyMissed.length);
+  document.getElementById('fcKnownCount').textContent = String(studyKnownCount);
+}
+
+function flashFlashcardStatus(known) {
+  const key = known ? 'known' : 'learning';
+  const pill = document.getElementById(known ? 'fcKnownPill' : 'fcLearningPill');
+  updateFlashcardStatusCounts();
+  pill.classList.remove('is-flashing');
+  void pill.offsetWidth;
+  pill.classList.add('is-flashing');
+  clearTimeout(studyPillTimers[key]);
+  studyPillTimers[key] = setTimeout(() => pill.classList.remove('is-flashing'), 550);
+}
+
+function updateFlashcardControls() {
+  const undoButton = document.getElementById('fcUndoButton');
+  const rateButtons = [
+    document.getElementById('fcRateLearningBtn'),
+    document.getElementById('fcRateEasyBtn')
+  ];
+  if (!undoButton) return;
+  undoButton.disabled = studyRatingHistory.length === 0;
+  rateButtons.forEach(button => {
+    button.disabled = studyIsAdvancing;
+  });
+}
+
+function undoFlashcard() {
+  const action = studyRatingHistory.pop();
+  if (!action) return;
+  clearTimeout(studyAdvanceTimer);
+  studyAdvanceTimer = null;
+  studyIsAdvancing = false;
+
+  const set = getCurrentSet();
+  const card = studyDeck[action.index];
+  const original = set?.cards.find(item => item.id === action.cardId);
+  const pillKey = action.known ? 'known' : 'learning';
+  const pill = document.getElementById(action.known ? 'fcKnownPill' : 'fcLearningPill');
+  clearTimeout(studyPillTimers[pillKey]);
+  pill.classList.remove('is-flashing');
+  if (typeof action.previousBox === 'undefined') {
+    delete card.box;
+    if (original) delete original.box;
+  } else {
+    card.box = action.previousBox;
+    if (original) original.box = action.previousBox;
+  }
+  if (action.known) studyKnownCount = Math.max(0, studyKnownCount - 1);
+  else {
+    const missedIndex = studyMissed.findIndex(item => item.id === action.cardId);
+    if (missedIndex >= 0) studyMissed.splice(missedIndex, 1);
+  }
+  studyIndex = action.index;
+  saveSets();
+  renderFlashcard();
+}
+
+function setupFlashcardInteractions() {
+  const card = document.getElementById('fcCard');
+  card.addEventListener('pointerdown', event => {
+    if (studyIsAdvancing || event.target.closest('button')) return;
+    studyPointer = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      lastX: event.clientX,
+      lastTime: performance.now(),
+      velocity: 0
+    };
+    card.setPointerCapture(event.pointerId);
+  });
+
+  card.addEventListener('pointermove', event => {
+    if (!studyPointer || event.pointerId !== studyPointer.pointerId) return;
+    const now = performance.now();
+    const dx = event.clientX - studyPointer.startX;
+    const elapsed = Math.max(1, now - studyPointer.lastTime);
+    studyPointer.velocity = (event.clientX - studyPointer.lastX) / elapsed;
+    studyPointer.lastX = event.clientX;
+    studyPointer.lastTime = now;
+    if (Math.abs(dx) > 8) event.preventDefault();
+
+    card.classList.add('dragging');
+    card.classList.toggle('swipe-left', dx < -25);
+    card.classList.toggle('swipe-right', dx > 25);
+    card.style.setProperty('--swipe-x', `${dx}px`);
+    card.style.setProperty('--swipe-rotation', `${(dx * 0.04).toFixed(2)}deg`);
+
+    const reaction = document.getElementById('fcReaction');
+    if (dx < -25) {
+      reaction.textContent = 'Wird gerade gelernt';
+      reaction.className = 'vt-flashcard-reaction learning';
+      reaction.style.opacity = String(Math.min(1, Math.abs(dx) / 95));
+    } else if (dx > 25) {
+      reaction.textContent = 'Einfach';
+      reaction.className = 'vt-flashcard-reaction easy';
+      reaction.style.opacity = String(Math.min(1, dx / 95));
+    } else {
+      reaction.style.opacity = '0';
+      reaction.className = 'vt-flashcard-reaction';
+    }
+  });
+
+  card.addEventListener('pointerup', event => {
+    if (!studyPointer || event.pointerId !== studyPointer.pointerId) return;
+    const dx = event.clientX - studyPointer.startX;
+    const velocity = studyPointer.velocity;
+    studyPointer = null;
+    card.classList.remove('dragging');
+    studyLastSwipeAt = Math.abs(dx) > 8 ? Date.now() : studyLastSwipeAt;
+
+    if (Math.abs(dx) > 95 || (Math.abs(dx) > 45 && Math.abs(velocity) > 0.65)) {
+      rateFlashcard(dx > 0);
+      return;
+    }
+
+    card.classList.remove('swipe-left', 'swipe-right');
+    card.style.removeProperty('--swipe-x');
+    card.style.removeProperty('--swipe-rotation');
+    document.getElementById('fcReaction').style.opacity = '0';
+  });
+
+  card.addEventListener('pointercancel', () => {
+    studyPointer = null;
+    card.classList.remove('dragging', 'swipe-left', 'swipe-right');
+    card.style.removeProperty('--swipe-x');
+    card.style.removeProperty('--swipe-rotation');
+    document.getElementById('fcReaction').style.opacity = '0';
+  });
+
+  card.addEventListener('click', event => {
+    if (event.target.closest('button') || Date.now() - studyLastSwipeAt < 500) return;
+    flipFlashcard();
+  });
+
+  document.addEventListener('keydown', event => {
+    const screen = document.getElementById('screen-flashcards');
+    if (!screen.classList.contains('active')) return;
+    if (event.target.closest('input, textarea, select, [contenteditable="true"], button')) {
+      if (event.key === 'Escape') closeFlashcardSettings();
+      return;
+    }
+    if (document.getElementById('fcSettingsPopover').classList.contains('open')) {
+      if (event.key === 'Escape') closeFlashcardSettings();
+      return;
+    }
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      rateFlashcard(false);
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      rateFlashcard(true);
+    } else if (event.code === 'Space') {
+      event.preventDefault();
+      flipFlashcard();
+    } else if (event.key.toLowerCase() === 'z') {
+      event.preventDefault();
+      undoFlashcard();
+    } else if (event.key === 'Escape') {
+      closeFlashcardSettings();
+    }
+  });
+
+  document.addEventListener('pointerdown', event => {
+    const settings = document.querySelector('.vt-settings-wrap');
+    if (settings && !settings.contains(event.target)) closeFlashcardSettings();
+  });
+}
+
+/* Schreib-Modus */
+function startLearnMode() {
+  const set = getCurrentSet();
+  if (!set || !set.cards.length) {
+    showToast('Bitte zuerst Vokabeln hinzufügen.');
+    return;
+  }
+  learnDeck = set.cards.map(c => ({ ...c })).sort(() => Math.random() - 0.5);
+  learnIndex = 0;
+  navigateTo('learn');
+  renderLearnQuestion();
+}
+
+function renderLearnQuestion() {
+  const set = getCurrentSet();
+  if (learnIndex >= learnDeck.length) {
+    showToast('Schreibrunde abgeschlossen!');
+    navigateTo('set-detail');
+    return;
+  }
+  learnAnswered = false;
+  const card = learnDeck[learnIndex];
+  learnCurrentQuestion = createQuestionFromCard(card, set, learnReverse);
+  document.getElementById('learnCounter').textContent = `${learnIndex + 1} / ${learnDeck.length}`;
+  document.getElementById('learnProgressFill').style.width = `${(learnIndex / learnDeck.length) * 100}%`;
+  document.getElementById('learnPromptLang').textContent = learnCurrentQuestion.label;
+  document.getElementById('learnPromptWord').textContent = learnCurrentQuestion.prompt;
+  const hint = document.getElementById('learnHint');
+  hint.textContent = learnCurrentQuestion.hint ? `Hinweis: ${learnCurrentQuestion.hint}` : '';
+  hint.style.display = learnCurrentQuestion.hint ? 'block' : 'none';
+  const input = document.getElementById('learnAnswerInput');
+  input.value = '';
+  input.disabled = false;
+  document.getElementById('learnFeedbackBox').style.display = 'none';
+  document.getElementById('learnSubmitBtn').textContent = 'Prüfen';
+  setTimeout(() => input.focus(), 50);
+}
+
+function createQuestionFromCard(card, set, reverse = false) {
+  const modes = ['standard'];
+  if (!reverse && Array.isArray(card.antonyms) && card.antonyms.length) modes.push('antonym');
+  if (!reverse && Array.isArray(card.synonyms) && card.synonyms.length) modes.push('synonym');
+  if (!reverse && card.definition) modes.push('definition');
+
+  const chosenMode = modes[Math.floor(Math.random() * modes.length)];
+  switch (chosenMode) {
+    case 'antonym':
+      return {
+        label: 'Gegenteil (opp.)',
+        prompt: `Was ist das Gegenteil (opp.) von "${card.front}"?`,
+        answers: card.antonyms,
+        hint: card.back,
+        speakText: card.front,
+        speakLanguage: set.frontLang
+      };
+    case 'synonym':
+      return {
+        label: 'Synonym (=)',
+        prompt: `Nenne ein Synonym (=) für "${card.front}":`,
+        answers: card.synonyms,
+        hint: card.back,
+        speakText: card.front,
+        speakLanguage: set.frontLang
+      };
+    case 'definition':
+      return {
+        label: 'Definition',
+        prompt: `Welches Wort passt zu: "${card.definition}"?`,
+        answers: [card.front],
+        hint: card.example,
+        speakText: card.definition,
+        speakLanguage: set.frontLang
+      };
+    default:
+      return {
+        label: reverse ? `${set.backLang} → ${set.frontLang}` : `${set.frontLang} → ${set.backLang}`,
+        prompt: reverse ? card.back : card.front,
+        answers: [reverse ? card.front : card.back],
+        hint: card.example || '',
+        speakText: reverse ? card.back : card.front,
+        speakLanguage: reverse ? set.backLang : set.frontLang
+      };
+  }
+}
+
+function toggleLearnDirection() {
+  learnReverse = !learnReverse;
+  renderLearnQuestion();
+}
+
+function speakLearnPrompt() {
+  if (!learnCurrentQuestion) return;
+  speakText(learnCurrentQuestion.speakText, learnCurrentQuestion.speakLanguage);
+}
+
+function normalizeAnswer(str) {
+  return String(str || '')
+    .toLowerCase()
+    .replace(/\([^)]*\)/g, '')
+    .replace(/[.,!?;:"'„“]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function handleLearnSubmit() {
+  if (learnAnswered) {
+    learnIndex++;
+    renderLearnQuestion();
+    return;
+  }
+  const set = getCurrentSet();
+  const card = learnDeck[learnIndex];
+  if (!set || !card || !learnCurrentQuestion) return;
+  const expectedRaw = learnCurrentQuestion.answers.join(' / ');
+  const acceptedAnswers = learnCurrentQuestion.answers
+    .flatMap(answer => String(answer).split(/[,;/]/))
+    .map(normalizeAnswer)
+    .filter(Boolean);
+  const userVal = normalizeAnswer(document.getElementById('learnAnswerInput').value);
+  const isCorrect = userVal.length > 0 && acceptedAnswers.includes(userVal);
+
+  const fb = document.getElementById('learnFeedbackBox');
+  fb.style.display = 'block';
+  if (isCorrect) {
+    fb.style.background = 'var(--vt-green-bg)';
+    fb.style.border = '1px solid var(--vt-green-bright)';
+    fb.innerHTML = `<strong style="color:var(--vt-green-bright);">${vtIcon('check')} Richtig!</strong> ${escapeHtml(expectedRaw)}`;
+    const orig = set?.cards.find(c => c.id === card.id);
+    if (orig) { orig.box = Math.min(3, (orig.box || 0) + 1); saveSets(); }
+  } else {
+    fb.style.background = 'var(--vt-orange-bg)';
+    fb.style.border = '1px solid var(--vt-orange)';
+    fb.innerHTML = `<strong style="color:var(--vt-danger);">${vtIcon('close')} Richtige Lösung:</strong> ${escapeHtml(expectedRaw)}`;
+  }
+
+  learnAnswered = true;
+  document.getElementById('learnAnswerInput').disabled = true;
+  document.getElementById('learnSubmitBtn').innerHTML = `Weiter ${vtIcon('arrowRight')}`;
+}
+
+function revealLearnAnswer() {
+  if (learnAnswered) return;
+  document.getElementById('learnAnswerInput').value = '';
+  handleLearnSubmit();
+}
+
+/* Zuordnen-Modus */
+function startMatchMode() {
+  const set = getCurrentSet();
+  if (!set || set.cards.length < 2) {
+    showToast('Mindestens 2 Vokabeln für Zuordnen erforderlich.');
+    return;
+  }
+  stopMatchTimer();
+  const sample = [...set.cards].sort(() => Math.random() - 0.5).slice(0, 6);
+  matchRemainingPairs = sample.length;
+  matchSelectedTile = null;
+
+  const tiles = [];
+  sample.forEach(c => {
+    tiles.push({ pairId: c.id, text: c.front });
+    tiles.push({ pairId: c.id, text: c.back });
+  });
+  tiles.sort(() => Math.random() - 0.5);
+
+  const grid = document.getElementById('matchGrid');
+  grid.innerHTML = '';
+  tiles.forEach(tile => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'vt-match-tile';
+    btn.textContent = tile.text;
+    btn.dataset.pairId = tile.pairId;
+    btn.onclick = () => onMatchTileClick(btn);
+    grid.appendChild(btn);
+  });
+
+  navigateTo('match');
+  matchStartTime = performance.now();
+  matchTimerInterval = setInterval(() => {
+    const sec = ((performance.now() - matchStartTime) / 1000).toFixed(1).replace('.', ',');
+    document.getElementById('matchTimerLabel').textContent = `${sec} s`;
+  }, 100);
+}
+
+function stopMatchTimer() {
+  if (matchTimerInterval) {
+    clearInterval(matchTimerInterval);
+    matchTimerInterval = null;
+  }
+}
+
+function onMatchTileClick(tile) {
+  if (tile.classList.contains('matched')) return;
+  if (!matchSelectedTile) {
+    matchSelectedTile = tile;
+    tile.classList.add('selected');
+    return;
+  }
+  if (matchSelectedTile === tile) {
+    tile.classList.remove('selected');
+    matchSelectedTile = null;
+    return;
+  }
+
+  const first = matchSelectedTile;
+  matchSelectedTile = null;
+  first.classList.remove('selected');
+
+  if (first.dataset.pairId === tile.dataset.pairId) {
+    first.classList.add('matched');
+    tile.classList.add('matched');
+    matchRemainingPairs--;
+    if (matchRemainingPairs <= 0) {
+      stopMatchTimer();
+      const timeStr = document.getElementById('matchTimerLabel').textContent;
+      showToast(`Alle Paare in ${timeStr} zugeordnet!`);
+      setTimeout(() => navigateTo('set-detail'), 900);
+    }
+  } else {
+    first.classList.add('wrong');
+    tile.classList.add('wrong');
+    setTimeout(() => {
+      first.classList.remove('wrong');
+      tile.classList.remove('wrong');
+    }, 360);
+  }
+}
+
+/* ============================================================================
+   SET ERSTELLEN / BEARBEITEN
+   ============================================================================ */
+function openCreateSetScreen(existingSet = null) {
+  editingSetId = existingSet ? existingSet.id : null;
+  document.getElementById('createSetHeading').textContent = existingSet ? 'Set bearbeiten' : 'Neues Vokabel-Set';
+  document.getElementById('setTitleInput').value = existingSet ? existingSet.title : '';
+  document.getElementById('setLangFront').value = existingSet?.frontLang || 'Englisch';
+  document.getElementById('setLangBack').value = existingSet?.backLang || 'Deutsch';
+  document.getElementById('bulkPasteBox').style.display = 'none';
+
+  const container = document.getElementById('editorCardsContainer');
+  container.innerHTML = '';
+  const initialCards = existingSet?.cards?.length
+    ? existingSet.cards
+    : [{ front: '', back: '' }, { front: '', back: '' }, { front: '', back: '' }];
+  initialCards.forEach(c => addEditorCardRow(c.front, c.back, c.id, c.box || 0, c));
+
+  navigateTo('create-set');
+}
+
+function editCurrentSet() {
+  const set = getCurrentSet();
+  if (set) openCreateSetScreen(set);
+}
+
+function addEditorCardRow(front = '', back = '', id = null, box = 0, aiMetadata = null) {
+  const container = document.getElementById('editorCardsContainer');
+  const row = document.createElement('div');
+  row.className = 'vt-card-box';
+  row.style.marginBottom = '0';
+  row.style.padding = '11px';
+  row.dataset.cardId = id || `card-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  row.dataset.box = String(box);
+  if (aiMetadata) {
+    const metadata = {
+      phonetic: typeof aiMetadata.phonetic === 'string' ? aiMetadata.phonetic : '',
+      definition: typeof aiMetadata.definition === 'string' ? aiMetadata.definition : '',
+      example: typeof aiMetadata.example === 'string' ? aiMetadata.example : '',
+      synonyms: Array.isArray(aiMetadata.synonyms) ? aiMetadata.synonyms.filter(item => typeof item === 'string') : [],
+      antonyms: Array.isArray(aiMetadata.antonyms) ? aiMetadata.antonyms.filter(item => typeof item === 'string') : [],
+      notes: typeof aiMetadata.notes === 'string' ? aiMetadata.notes : ''
+    };
+    if (Object.values(metadata).some(value => Array.isArray(value) ? value.length : value)) {
+      row.aiMetadata = metadata;
+    }
+  }
+
+  row.innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:center;">
+      <input type="text" class="vt-input vt-edit-front" placeholder="Fremdsprache" value="${escapeAttr(front)}" />
+      <input type="text" class="vt-input vt-edit-back" placeholder="Übersetzung" value="${escapeAttr(back)}" />
+      <button type="button" class="vt-icon-btn" aria-label="Zeile löschen" onclick="this.closest('.vt-card-box').remove()">${vtIcon('close')}</button>
+    </div>
+  `;
+  container.appendChild(row);
+}
+
+function toggleBulkPasteBox() {
+  const box = document.getElementById('bulkPasteBox');
+  box.style.display = box.style.display === 'none' ? 'block' : 'none';
+}
+
+function importBulkLines() {
+  const raw = document.getElementById('bulkPasteTextarea').value;
+  const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+  let added = 0;
+  lines.forEach(line => {
+    const parts = line.split(/\t|\s=\s|\s-\s|;/);
+    if (parts.length >= 2) {
+      addEditorCardRow(parts[0].trim(), parts.slice(1).join(' ').trim());
+      added++;
+    }
+  });
+  document.getElementById('bulkPasteTextarea').value = '';
+  document.getElementById('bulkPasteBox').style.display = 'none';
+  showToast(`${added} Vokabeln eingefügt.`);
+}
+
+function saveCreatedSet() {
+  const title = document.getElementById('setTitleInput').value.trim() || `Vokabel-Set ${vocabSets.length + 1}`;
+  const frontLang = document.getElementById('setLangFront').value;
+  const backLang = document.getElementById('setLangBack').value;
+
+  const cards = [];
+  document.querySelectorAll('#editorCardsContainer .vt-card-box').forEach(row => {
+    const front = row.querySelector('.vt-edit-front').value.trim();
+    const back = row.querySelector('.vt-edit-back').value.trim();
+    if (front || back) {
+      cards.push({
+        id: row.dataset.cardId,
+        front,
+        back,
+        box: Number(row.dataset.box || 0),
+        ...(row.aiMetadata || {})
+      });
+    }
+  });
+
+  if (!cards.length) {
+    showToast('Bitte mindestens eine Vokabel eintragen.');
+    return;
+  }
+
+  if (editingSetId) {
+    const idx = vocabSets.findIndex(s => s.id === editingSetId);
+    if (idx >= 0) {
+      vocabSets[idx] = { ...vocabSets[idx], title, frontLang, backLang, cards };
+      currentSetId = editingSetId;
+    }
+  } else {
+    const newSet = {
+      id: `vt-set-${Date.now()}`,
+      title,
+      frontLang,
+      backLang,
+      createdAt: new Date().toISOString(),
+      cards
+    };
+    vocabSets.unshift(newSet);
+    currentSetId = newSet.id;
+  }
+
+  saveSets();
+  showToast(`Set "${title}" gespeichert!`);
+  navigateTo('set-detail');
+}
+
+/* ============================================================================
+   STUFE 1: CLIENT-SIDE SMART FOTO-SCANNER (0 € SERVERKOSTEN)
+   - Interaktiver Tabellen-Cropper + manuelle Spaltentrennlinien
+   - Client-Side Tesseract.js OCR (Spalten getrennt erkannt)
+   - Split-Screen-Prüfansicht mit gelb markierten unsicheren Wörtern
+   ============================================================================ */
+function openScannerScreen(targetSetId = null) {
+  scannerPresetTargetSetId = targetSetId;
+  scannerReturnScreen = document.querySelector('.vt-screen.active')?.id.replace('screen-', '') || 'library';
+  document.getElementById('scannerStepUpload').style.display = 'block';
+  document.getElementById('scannerStepCrop').style.display = 'none';
+  document.getElementById('scannerStepReview').style.display = 'none';
+  document.getElementById('ocrProgressBox').style.display = 'none';
+  navigateTo('scanner');
+}
+
+function openScannerFromEditor() {
+  openScannerScreen('__editor__');
+}
+
+function closeScannerScreen() {
+  navigateTo(scannerReturnScreen === 'scanner' ? 'library' : scannerReturnScreen);
+}
+
+function backToCropStep() {
+  document.getElementById('scannerStepReview').style.display = 'none';
+  document.getElementById('scannerStepCrop').style.display = 'block';
+  drawScannerCropper();
+}
+
+function handleScannerFileSelect(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  loadScannerImageFile(file);
+  event.target.value = '';
+}
+
+function loadScannerImageFile(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      scannerSourceImage = img;
+      scannerRotationDeg = 0;
+      scannerCropBox = { x: 0.06, y: 0.08, w: 0.88, h: 0.84 };
+      scannerColumnCount = 2;
+      scannerSplitLines = [{ top: 0.48, bottom: 0.48 }];
+      scannerIncludeExtraColumn = false;
+      updateScannerColumnButtons();
+      prepareScannerWorkCanvas();
+      document.getElementById('scannerStepUpload').style.display = 'none';
+      document.getElementById('scannerStepReview').style.display = 'none';
+      document.getElementById('scannerStepCrop').style.display = 'block';
+      drawScannerCropper();
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+/* Demo-Buchseite zum sofortigen Testen ohne Kamera */
+function loadSyntheticDemoPage() {
+  const c = document.createElement('canvas');
+  c.width = 1100;
+  c.height = 1480;
+  const ctx = c.getContext('2d');
+
+  // Leicht getöntes Buchpapier
+  const grad = ctx.createLinearGradient(0, 0, c.width, c.height);
+  grad.addColorStop(0, '#f6f3eb');
+  grad.addColorStop(1, '#ebe6da');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, c.width, c.height);
+
+  // Kopfzeile (soll ausgegrenzt werden)
+  ctx.fillStyle = '#2c5e8a';
+  ctx.font = 'bold 34px Arial, sans-serif';
+  ctx.fillText('Unit 4 · Vocabulary (Page 301)', 80, 95);
+
+  // Tabellenrahmen
+  ctx.strokeStyle = '#b5b0a4';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(75, 145, 950, 1210);
+  ctx.beginPath();
+  ctx.moveTo(535, 145);
+  ctx.lineTo(535, 1355);
+  ctx.stroke();
+
+  const sampleRows = [
+    ['sustainable', 'nachhaltig'],
+    ['to raise awareness', 'das Bewusstsein schärfen'],
+    ['renewable energy', 'erneuerbare Energie'],
+    ['carbon footprint', 'CO2-Fußabdruck'],
+    ['to reduce waste', 'Müll reduzieren'],
+    ['consequence', 'Folge, Konsequenz'],
+    ['to prevent', 'verhindern, vorbeugen'],
+    ['public transport', 'öffentliche Verkehrsmittel'],
+    ['responsible', 'verantwortungsbewusst'],
+    ['to protect wildlife', 'Wildtiere schützen'],
+    ['global warming', 'globale Erwärmung'],
+    ['solution', 'Lösung']
+  ];
+
+  ctx.fillStyle = '#181a1c';
+  sampleRows.forEach((pair, idx) => {
+    const y = 225 + idx * 94;
+    ctx.font = 'bold 30px Arial, sans-serif';
+    ctx.fillText(pair[0], 105, y);
+    ctx.font = '29px Arial, sans-serif';
+    ctx.fillText(pair[1], 565, y);
+
+    ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+    ctx.beginPath();
+    ctx.moveTo(75, y + 28);
+    ctx.lineTo(1025, y + 28);
+    ctx.stroke();
+  });
+
+  const img = new Image();
+  img.onload = () => {
+    scannerSourceImage = img;
+    scannerRotationDeg = 0;
+    scannerCropBox = { x: 0.06, y: 0.09, w: 0.88, h: 0.83 };
+    scannerColumnCount = 2;
+    scannerSplitLines = [{ top: 0.48, bottom: 0.48 }];
+    scannerIncludeExtraColumn = false;
+    updateScannerColumnButtons();
+    prepareScannerWorkCanvas();
+    document.getElementById('scannerStepUpload').style.display = 'none';
+    document.getElementById('scannerStepReview').style.display = 'none';
+    document.getElementById('scannerStepCrop').style.display = 'block';
+    drawScannerCropper();
+    showToast('Demo-Buchseite geladen – prüfe Rahmen & Spaltentrennlinien!');
+  };
+  img.src = c.toDataURL('image/png');
+}
+
+function rotateScannerImage(delta) {
+  scannerRotationDeg = (scannerRotationDeg + delta + 360) % 360;
+  prepareScannerWorkCanvas();
+  drawScannerCropper();
+}
+
+function updateScannerColumnButtons() {
+  const twoColumnsBtn = document.getElementById('scannerTwoColumnsBtn');
+  const threeColumnsBtn = document.getElementById('scannerThreeColumnsBtn');
+  if (!twoColumnsBtn || !threeColumnsBtn) return;
+  twoColumnsBtn.classList.toggle('vt-btn-primary', scannerColumnCount === 2);
+  threeColumnsBtn.classList.toggle('vt-btn-primary', scannerColumnCount === 3);
+  twoColumnsBtn.setAttribute('aria-pressed', String(scannerColumnCount === 2));
+  threeColumnsBtn.setAttribute('aria-pressed', String(scannerColumnCount === 3));
+  document.getElementById('scannerExtraColumnOption').style.display =
+    scannerColumnCount === 3 ? 'flex' : 'none';
+  document.getElementById('scannerIncludeExtraColumn').checked = scannerIncludeExtraColumn;
+}
+
+function setScannerColumnCount(count) {
+  if (count !== 2 && count !== 3) return;
+  if (count === scannerColumnCount) return;
+
+  scannerColumnCount = count;
+  scannerSplitLines = count === 3
+    ? [{ top: 0.34, bottom: 0.34 }, { top: 0.67, bottom: 0.67 }]
+    : [{
+        top: (scannerSplitLines[0].top + scannerSplitLines[1].top) / 2,
+        bottom: (scannerSplitLines[0].bottom + scannerSplitLines[1].bottom) / 2
+      }];
+  updateScannerColumnButtons();
+  drawScannerCropper();
+}
+
+function getScannerColumnBoundaries(yFraction) {
+  return [
+    0,
+    ...scannerSplitLines.map(line => line.top + (line.bottom - line.top) * yFraction),
+    1
+  ];
+}
+
+function clampScannerSplitPosition(index, yFraction, candidate) {
+  const boundaries = getScannerColumnBoundaries(yFraction);
+  const min = index === 0 ? 0.08 : boundaries[index] + 0.08;
+  const max = index === scannerSplitLines.length - 1 ? 0.92 : boundaries[index + 2] - 0.08;
+  return Math.max(min, Math.min(max, candidate));
+}
+
+function prepareScannerWorkCanvas() {
+  if (!scannerSourceImage) return;
+  const maxDim = 1600;
+  const sw = scannerSourceImage.naturalWidth || scannerSourceImage.width;
+  const sh = scannerSourceImage.naturalHeight || scannerSourceImage.height;
+  const scale = Math.min(1, maxDim / Math.max(sw, sh));
+  const w = Math.round(sw * scale);
+  const h = Math.round(sh * scale);
+
+  const radians = scannerRotationDeg * Math.PI / 180;
+  const cos = Math.cos(radians);
+  const sin = Math.sin(radians);
+  scannerWorkCanvas.width = Math.ceil(w * Math.abs(cos) + h * Math.abs(sin));
+  scannerWorkCanvas.height = Math.ceil(w * Math.abs(sin) + h * Math.abs(cos));
+
+  const ctx = scannerWorkCanvas.getContext('2d');
+  ctx.save();
+  ctx.translate(scannerWorkCanvas.width / 2, scannerWorkCanvas.height / 2);
+  ctx.rotate(radians);
+  ctx.drawImage(scannerSourceImage, -w / 2, -h / 2, w, h);
+  ctx.restore();
+}
+
+function drawScannerCropper() {
+  const canvas = document.getElementById('scannerCropCanvas');
+  if (!scannerWorkCanvas.width) return;
+  const themeStyles = getComputedStyle(document.body);
+  const themeAccent = themeStyles.getPropertyValue('--accent').trim() || '#54c785';
+  const themeText = themeStyles.getPropertyValue('--text-main').trim() || '#121312';
+
+  canvas.width = scannerWorkCanvas.width;
+  canvas.height = scannerWorkCanvas.height;
+  const ctx = canvas.getContext('2d');
+
+  ctx.drawImage(scannerWorkCanvas, 0, 0);
+
+  const rx = scannerCropBox.x * canvas.width;
+  const ry = scannerCropBox.y * canvas.height;
+  const rw = scannerCropBox.w * canvas.width;
+  const rh = scannerCropBox.h * canvas.height;
+
+  // Abdunklung außerhalb des Tabellenbereichs
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.56)';
+  ctx.fillRect(0, 0, canvas.width, ry);
+  ctx.fillRect(0, ry + rh, canvas.width, canvas.height - (ry + rh));
+  ctx.fillRect(0, ry, rx, rh);
+  ctx.fillRect(rx + rw, ry, canvas.width - (rx + rw), rh);
+
+  ctx.strokeStyle = themeAccent;
+  ctx.lineWidth = Math.max(3, canvas.width * 0.004);
+  ctx.strokeRect(rx, ry, rw, rh);
+
+  const handleR = Math.max(18, canvas.width * 0.022);
+  scannerSplitLines.forEach((line, index) => {
+    const color = index === 0 ? '#ff7b54' : '#57a9ff';
+    const topX = rx + rw * line.top;
+    const bottomX = rx + rw * line.bottom;
+    const midX = (topX + bottomX) / 2;
+    const midY = ry + rh / 2;
+
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = Math.max(3, canvas.width * 0.0045);
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.moveTo(topX, ry);
+    ctx.lineTo(bottomX, ry + rh);
+    ctx.stroke();
+    ctx.restore();
+
+    [[topX, ry], [bottomX, ry + rh]].forEach(([x, y]) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, handleR * 0.72, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    });
+
+    ctx.fillStyle = index === 0 ? '#c9522e' : '#2474b8';
+    ctx.beginPath();
+    ctx.arc(midX, midY, handleR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `bold ${Math.round(handleR * 0.95)}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('⟷', midX, midY);
+  });
+
+  // 4 Eck-Handles für den Tabellen-Cropper
+  const corners = [
+    [rx, ry],
+    [rx + rw, ry],
+    [rx, ry + rh],
+    [rx + rw, ry + rh]
+  ];
+  corners.forEach(([cx, cy]) => {
+    ctx.fillStyle = themeAccent;
+    ctx.beginPath();
+    ctx.arc(cx, cy, handleR * 0.78, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = themeText;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  });
+}
+
+function setupCropperInteractions() {
+  const canvas = document.getElementById('scannerCropCanvas');
+  const container = document.getElementById('cropperContainer');
+
+  const getNormPos = e => {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      nx: Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)),
+      ny: Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height))
+    };
+  };
+
+  const pointSegmentDistance = (px, py, ax, ay, bx, by) => {
+    const dx = bx - ax;
+    const dy = by - ay;
+    const lengthSq = dx * dx + dy * dy;
+    const t = lengthSq ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lengthSq)) : 0;
+    return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+  };
+
+  canvas.addEventListener('pointerdown', e => {
+    if (!scannerWorkCanvas.width) return;
+    e.preventDefault();
+    canvas.setPointerCapture(e.pointerId);
+    const { nx, ny } = getNormPos(e);
+    const b = scannerCropBox;
+    const yMetric = ny * canvas.height / canvas.width;
+    const yTopMetric = b.y * canvas.height / canvas.width;
+    const yBottomMetric = (b.y + b.h) * canvas.height / canvas.width;
+    const splitHitTolerance = 0.045;
+    let nearestEndpointHit = null;
+    let nearestLineHit = null;
+
+    scannerSplitLines.forEach((line, index) => {
+      const topX = b.x + b.w * line.top;
+      const bottomX = b.x + b.w * line.bottom;
+      const topDistance = Math.hypot(nx - topX, yMetric - yTopMetric);
+      const bottomDistance = Math.hypot(nx - bottomX, yMetric - yBottomMetric);
+      const lineDistance = pointSegmentDistance(
+        nx,
+        yMetric,
+        topX,
+        yTopMetric,
+        bottomX,
+        yBottomMetric
+      );
+      [{ distance: topDistance, handle: `split-top-${index}` }, { distance: bottomDistance, handle: `split-bottom-${index}` }]
+        .forEach(hit => {
+          if (hit.distance < splitHitTolerance && (!nearestEndpointHit || hit.distance < nearestEndpointHit.distance)) {
+            nearestEndpointHit = hit;
+          }
+        });
+      if (lineDistance < splitHitTolerance && (!nearestLineHit || lineDistance < nearestLineHit.distance)) {
+        nearestLineHit = { distance: lineDistance, handle: `split-move-${index}` };
+      }
+    });
+
+    const cropTolerance = 0.055;
+    if (nearestEndpointHit) {
+      activeCropHandle = nearestEndpointHit.handle;
+    } else if (nearestLineHit) {
+      activeCropHandle = nearestLineHit.handle;
+    } else if (Math.hypot(nx - b.x, ny - b.y) < cropTolerance) {
+      activeCropHandle = 'tl';
+    } else if (Math.hypot(nx - (b.x + b.w), ny - b.y) < cropTolerance) {
+      activeCropHandle = 'tr';
+    } else if (Math.hypot(nx - b.x, ny - (b.y + b.h)) < cropTolerance) {
+      activeCropHandle = 'bl';
+    } else if (Math.hypot(nx - (b.x + b.w), ny - (b.y + b.h)) < cropTolerance) {
+      activeCropHandle = 'br';
+    } else if (nx > b.x && nx < b.x + b.w && ny > b.y && ny < b.y + b.h) {
+      activeCropHandle = 'move';
+    } else {
+      activeCropHandle = null;
+    }
+
+    cropDragStart = {
+      nx,
+      ny,
+      box: { ...b },
+      splitLines: scannerSplitLines.map(line => ({ ...line }))
+    };
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    if (!activeCropHandle || !cropDragStart) return;
+    e.preventDefault();
+    const { nx, ny } = getNormPos(e);
+    const dx = nx - cropDragStart.nx;
+    const dy = ny - cropDragStart.ny;
+    const orig = cropDragStart.box;
+    const minSize = 0.14;
+
+    if (activeCropHandle.startsWith('split-')) {
+      const [, edge, indexText] = activeCropHandle.split('-');
+      const index = Number(indexText);
+      const relX = (nx - scannerCropBox.x) / scannerCropBox.w;
+      const line = scannerSplitLines[index];
+      const originalLine = cropDragStart.splitLines[index];
+      if (edge === 'top' || edge === 'bottom') {
+        line[edge] = clampScannerSplitPosition(index, edge === 'top' ? 0 : 1, relX);
+      } else {
+        const delta = dx / cropDragStart.box.w;
+        line.top = clampScannerSplitPosition(index, 0, originalLine.top + delta);
+        line.bottom = clampScannerSplitPosition(index, 1, originalLine.bottom + delta);
+      }
+    } else if (activeCropHandle === 'move') {
+      scannerCropBox.x = Math.max(0, Math.min(1 - orig.w, orig.x + dx));
+      scannerCropBox.y = Math.max(0, Math.min(1 - orig.h, orig.y + dy));
+    } else if (activeCropHandle === 'tl') {
+      const newX = Math.max(0, Math.min(orig.x + orig.w - minSize, orig.x + dx));
+      const newY = Math.max(0, Math.min(orig.y + orig.h - minSize, orig.y + dy));
+      scannerCropBox.w = orig.x + orig.w - newX;
+      scannerCropBox.h = orig.y + orig.h - newY;
+      scannerCropBox.x = newX;
+      scannerCropBox.y = newY;
+    } else if (activeCropHandle === 'tr') {
+      const newW = Math.max(minSize, Math.min(1 - orig.x, orig.w + dx));
+      const newY = Math.max(0, Math.min(orig.y + orig.h - minSize, orig.y + dy));
+      scannerCropBox.w = newW;
+      scannerCropBox.h = orig.y + orig.h - newY;
+      scannerCropBox.y = newY;
+    } else if (activeCropHandle === 'bl') {
+      const newX = Math.max(0, Math.min(orig.x + orig.w - minSize, orig.x + dx));
+      const newH = Math.max(minSize, Math.min(1 - orig.y, orig.h + dy));
+      scannerCropBox.w = orig.x + orig.w - newX;
+      scannerCropBox.x = newX;
+      scannerCropBox.h = newH;
+    } else if (activeCropHandle === 'br') {
+      scannerCropBox.w = Math.max(minSize, Math.min(1 - orig.x, orig.w + dx));
+      scannerCropBox.h = Math.max(minSize, Math.min(1 - orig.y, orig.h + dy));
+    }
+
+    drawScannerCropper();
+  });
+
+  const endDrag = () => {
+    activeCropHandle = null;
+    cropDragStart = null;
+  };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+
+  // Drag & Drop auf der Upload-Zone
+  const dz = document.getElementById('scannerDropzone');
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault();
+    dz.classList.remove('dragover');
+    const file = e.dataTransfer?.files?.[0];
+    if (file && file.type.startsWith('image/')) loadScannerImageFile(file);
+  });
+}
+
+/* Richtet eine Spalte entlang ihrer schrägen Begrenzungen aus und bereitet sie für OCR vor. */
+function buildPreprocessedColumnCanvas(rx, ry, rw, rh, leftTop, rightTop, leftBottom, rightBottom) {
+  const averageWidth = rw * ((rightTop - leftTop) + (rightBottom - leftBottom)) / 2;
+  const scale = averageWidth < 750 ? 2 : 1.5;
+  const out = document.createElement('canvas');
+  out.width = Math.max(1, Math.round(averageWidth * scale));
+  out.height = Math.max(1, Math.round(rh * scale));
+  const ctx = out.getContext('2d', { willReadFrequently: true });
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, out.width, out.height);
+
+  for (let row = 0; row < rh; row += 1) {
+    const yFraction = (row + 0.5) / rh;
+    const left = leftTop + (leftBottom - leftTop) * yFraction;
+    const right = rightTop + (rightBottom - rightTop) * yFraction;
+    const sourceX = rx + rw * left;
+    const sourceWidth = rw * (right - left);
+    const destY = row * scale;
+    const destHeight = Math.min(scale + 0.5, out.height - destY);
+    if (sourceWidth > 0 && destHeight > 0) {
+      ctx.drawImage(scannerWorkCanvas, sourceX, ry + row, sourceWidth, 1, 0, destY, out.width, destHeight);
+    }
+  }
+
+  if (scannerEnhanceEnabled) {
+    const imgData = ctx.getImageData(0, 0, out.width, out.height);
+    const width = out.width;
+    const height = out.height;
+    const stride = width + 1;
+    const grayscale = new Uint8Array(width * height);
+    const integral = new Float64Array(stride * (height + 1));
+    const pixels = imgData.data;
+
+    for (let y = 0; y < height; y += 1) {
+      let rowTotal = 0;
+      for (let x = 0; x < width; x += 1) {
+        const pixelIndex = y * width + x;
+        const rgbaIndex = pixelIndex * 4;
+        const luminance = Math.round(
+          0.299 * pixels[rgbaIndex] +
+          0.587 * pixels[rgbaIndex + 1] +
+          0.114 * pixels[rgbaIndex + 2]
+        );
+        grayscale[pixelIndex] = luminance;
+        rowTotal += luminance;
+        integral[(y + 1) * stride + x + 1] = integral[y * stride + x + 1] + rowTotal;
+      }
+    }
+
+    const radius = Math.max(8, Math.round(Math.min(width, height) * 0.006));
+    for (let y = 0; y < height; y += 1) {
+      const top = Math.max(0, y - radius);
+      const bottom = Math.min(height, y + radius + 1);
+      for (let x = 0; x < width; x += 1) {
+        const left = Math.max(0, x - radius);
+        const right = Math.min(width, x + radius + 1);
+        const sum =
+          integral[bottom * stride + right] -
+          integral[top * stride + right] -
+          integral[bottom * stride + left] +
+          integral[top * stride + left];
+        const mean = sum / ((right - left) * (bottom - top));
+        const threshold = mean - 12;
+        const delta = grayscale[y * width + x] - threshold;
+        const boosted = Math.max(0, Math.min(255, Math.round((delta + 12) * 255 / 24)));
+        const rgbaIndex = (y * width + x) * 4;
+        pixels[rgbaIndex] = boosted;
+        pixels[rgbaIndex + 1] = boosted;
+        pixels[rgbaIndex + 2] = boosted;
+        pixels[rgbaIndex + 3] = 255;
+      }
+    }
+    ctx.putImageData(imgData, 0, 0);
+  }
+  return { canvas: out, scale };
+}
+
+function cleanOcrLineText(text) {
+  return String(text || '')
+    .replace(/\/[^/\n]{2,32}\//g, ' ') // Lautschrift /.../ entfernen
+    .replace(/\[[^\]\n]{2,32}\]/g, ' ')
+    .replace(/[•▪■□◆◇►▶]/g, ' ')
+    .replace(/^\s*[|!l1]\s+/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function cleanOcrWords(ocrWords) {
+  const cleanedWords = [];
+  let skipUntil = '';
+
+  ocrWords.forEach(word => {
+    let text = String(word.text || '');
+    if (skipUntil) {
+      const closingIndex = text.indexOf(skipUntil);
+      if (closingIndex < 0) return;
+      text = text.slice(closingIndex + 1);
+      skipUntil = '';
+    }
+
+    while (true) {
+      const bracketStart = text.indexOf('[');
+      const firstTextIndex = text.search(/\S/);
+      const slashStart = firstTextIndex >= 0 && text[firstTextIndex] === '/' ? firstTextIndex : -1;
+      const markerStart = bracketStart >= 0 ? bracketStart : slashStart;
+      if (markerStart < 0) break;
+
+      const closingMarker = markerStart === bracketStart ? ']' : '/';
+      const closingIndex = text.indexOf(closingMarker, markerStart + 1);
+      if (closingIndex < 0) {
+        text = text.slice(0, markerStart);
+        skipUntil = closingMarker;
+        break;
+      }
+      text = text.slice(0, markerStart) + text.slice(closingIndex + 1);
+    }
+
+    const cleaned = cleanOcrLineText(text);
+    if (!cleaned || !/[A-Za-zÀ-ÖØ-öø-ÿ]/.test(cleaned)) return;
+    const suspiciousChars = /[|¦~^]/.test(cleaned) || (/[a-zA-Z]/.test(cleaned) && /[015]/.test(cleaned));
+    cleanedWords.push({
+      text: cleaned,
+      uncertain: (typeof word.confidence === 'number' && word.confidence < 74) || suspiciousChars
+    });
+  });
+
+  return cleanedWords;
+}
+
+function extractLinesFromTesseractResult(data, scale) {
+  const lines = data?.lines || [];
+  const results = [];
+
+  lines.forEach(line => {
+    const words = cleanOcrWords(line.words || []);
+
+    const fullText = cleanOcrLineText(words.map(w => w.text).join(' '));
+    if (!fullText || fullText.length < 1) return;
+
+    const bbox = line.bbox || { y0: 0, y1: 20 };
+    results.push({
+      words,
+      text: fullText,
+      y0: bbox.y0 / scale,
+      y1: bbox.y1 / scale,
+      yCenter: ((bbox.y0 + bbox.y1) / 2) / scale,
+      height: Math.max(10, (bbox.y1 - bbox.y0) / scale)
+    });
+  });
+
+  return results.sort((a, b) => a.yCenter - b.yCenter);
+}
+
+/* Erwartet links das Fremdwort, rechts die deutsche Bedeutung, optional dazwischen Beispiele. */
+function alignOcrColumns(columns, imageHeight) {
+  const sortedColumns = columns.map(lines => [...lines].sort((a, b) => a.yCenter - b.yCenter));
+  const foreignIndex = 0;
+  const germanIndex = sortedColumns.length === 3 ? 2 : 1;
+  const exampleIndex = sortedColumns.length === 3 ? 1 : -1;
+  const anchorIndex = sortedColumns[foreignIndex]?.length
+    ? foreignIndex
+    : sortedColumns[germanIndex]?.length
+      ? germanIndex
+      : exampleIndex >= 0 && sortedColumns[exampleIndex]?.length
+        ? exampleIndex
+        : -1;
+  if (anchorIndex < 0) return [];
+
+  const anchorLines = sortedColumns[anchorIndex];
+  const contentHeight = Number.isFinite(imageHeight)
+    ? imageHeight
+    : Math.max(...sortedColumns.flat().map(line => line.y1));
+  const rows = anchorLines.map((line, index) => {
+    const previous = anchorLines[index - 1];
+    const next = anchorLines[index + 1];
+    const previousGap = previous ? line.yCenter - previous.yCenter : line.height * 1.5;
+    const nextGap = next ? next.yCenter - line.yCenter : line.height * 1.5;
+    const y0 = index === 0
+      ? Math.max(0, line.yCenter - previousGap / 2)
+      : (previous.yCenter + line.yCenter) / 2;
+    const y1 = index === anchorLines.length - 1
+      ? Math.min(contentHeight, line.yCenter + nextGap / 2)
+      : (line.yCenter + next.yCenter) / 2;
+    return {
+      frontWords: anchorIndex === germanIndex ? [...line.words] : [],
+      backWords: anchorIndex !== germanIndex ? [...line.words] : [],
+      y0,
+      y1: Math.max(y0 + 1, y1),
+      yCenter: line.yCenter,
+      height: Math.max(1, y1 - y0)
+    };
+  });
+
+  sortedColumns.forEach((lines, columnIndex) => {
+    if (columnIndex === anchorIndex) return;
+    const joinedRows = new Set();
+    lines.forEach(line => {
+      let bestIdx = 0;
+      let bestOverlap = -1;
+      let bestDistance = Infinity;
+      rows.forEach((row, idx) => {
+        const overlap = Math.max(0, Math.min(line.y1, row.y1) - Math.max(line.y0, row.y0));
+        const overlapRatio = overlap / Math.max(1, line.y1 - line.y0);
+        const distance = Math.abs(line.yCenter - row.yCenter);
+        if (overlapRatio > bestOverlap || (overlapRatio === bestOverlap && distance < bestDistance)) {
+          bestOverlap = overlapRatio;
+          bestDistance = distance;
+          bestIdx = idx;
+        }
+      });
+
+      const target = rows[bestIdx];
+      if (columnIndex === germanIndex) {
+        target.frontWords.push(...line.words);
+      } else {
+        if (columnIndex === exampleIndex && target.backWords.length && !joinedRows.has(bestIdx)) {
+          target.backWords.push({ text: '·', uncertain: false });
+        }
+        target.backWords.push(...line.words);
+        joinedRows.add(bestIdx);
+      }
+    });
+  });
+
+  return rows.map(({ frontWords, backWords, y0, y1 }) => ({
+    frontWords,
+    backWords,
+    y0,
+    y1
+  }));
+}
+
+async function runClientSideTableOCR() {
+  if (!scannerWorkCanvas.width) return;
+  if (!window.Tesseract) {
+    showToast('Tesseract.js lädt noch oder du bist offline.');
+    return;
+  }
+
+  const btn = document.getElementById('runBrowserOcrBtn');
+  const progressBox = document.getElementById('ocrProgressBox');
+  const statusLabel = document.getElementById('ocrStatusLabel');
+  const percentLabel = document.getElementById('ocrPercentLabel');
+  const fill = document.getElementById('ocrProgressFill');
+
+  btn.disabled = true;
+  progressBox.style.display = 'block';
+  fill.style.width = '5%';
+  percentLabel.textContent = '5 %';
+  statusLabel.textContent = 'Tabellenausschnitt wird vorbereitet…';
+
+  const rx = Math.round(scannerCropBox.x * scannerWorkCanvas.width);
+  const ry = Math.round(scannerCropBox.y * scannerWorkCanvas.height);
+  const rw = Math.max(20, Math.round(scannerCropBox.w * scannerWorkCanvas.width));
+  const rh = Math.max(20, Math.round(scannerCropBox.h * scannerWorkCanvas.height));
+
+  // Zugeschnittenes Originalbild für die Split-Screen-Prüfansicht speichern
+  croppedRegionCanvas.width = rw;
+  croppedRegionCanvas.height = rh;
+  croppedRegionCanvas.getContext('2d').drawImage(scannerWorkCanvas, rx, ry, rw, rh, 0, 0, rw, rh);
+
+  const topBoundaries = [0, ...scannerSplitLines.map(line => line.top), 1];
+  const bottomBoundaries = [0, ...scannerSplitLines.map(line => line.bottom), 1];
+  const columnIndexesToRecognize = scannerColumnCount === 3
+    ? (scannerIncludeExtraColumn ? [0, 1, 2] : [0, 2])
+    : [0, 1];
+  const columnsToRecognize = columnIndexesToRecognize.length;
+  const preparedColumns = columnIndexesToRecognize.map(columnIndex =>
+    buildPreprocessedColumnCanvas(
+      rx,
+      ry,
+      rw,
+      rh,
+      topBoundaries[columnIndex],
+      topBoundaries[columnIndex + 1],
+      bottomBoundaries[columnIndex],
+      bottomBoundaries[columnIndex + 1]
+    )
+  );
+  const lang = document.getElementById('ocrLangSelect').value || 'deu+eng';
+
+  let worker = null;
+  try {
+    let phase = 0;
+    worker = await window.Tesseract.createWorker(lang, 1, {
+      logger: m => {
+        if (m.status === 'recognizing text') {
+          const pct = Math.min(98, Math.round(15 + ((phase + (m.progress || 0)) / columnsToRecognize) * 83));
+          fill.style.width = `${pct}%`;
+          percentLabel.textContent = `${pct} %`;
+          statusLabel.textContent = `Spalte ${phase + 1} von ${columnsToRecognize} wird erkannt…`;
+        } else if (m.status) {
+          statusLabel.textContent = 'Sprachmodell im Browser laden…';
+        }
+      }
+    });
+
+    await worker.setParameters({
+      tessedit_pageseg_mode: '6',
+      preserve_interword_spaces: '1',
+      user_defined_dpi: '300'
+    });
+    const columnResults = [];
+    for (phase = 0; phase < preparedColumns.length; phase += 1) {
+      statusLabel.textContent = `Spalte ${phase + 1} von ${columnsToRecognize} wird erkannt…`;
+      columnResults.push(await worker.recognize(preparedColumns[phase].canvas));
+    }
+    await worker.terminate();
+    worker = null;
+
+    fill.style.width = '100%';
+    percentLabel.textContent = '100 %';
+
+    const linesByColumn = Array.from({ length: scannerColumnCount }, () => []);
+    columnResults.forEach((result, index) => {
+      const columnIndex = columnIndexesToRecognize[index];
+      linesByColumn[columnIndex] = extractLinesFromTesseractResult(
+        result.data,
+        preparedColumns[index].scale
+      );
+    });
+    reviewRowsData = alignOcrColumns(linesByColumn, rh);
+
+    if (!reviewRowsData.length) {
+      reviewRowsData = [{ frontWords: [{ text: '', uncertain: false }], backWords: [{ text: '', uncertain: false }], y0: 0, y1: 40 }];
+      showToast('Wenig Text erkannt – bitte Rahmen prüfen oder manuell ergänzen.');
+    }
+
+    openSplitScreenReview();
+  } catch (err) {
+    console.error('Client-Side OCR failed:', err);
+    if (worker) { try { await worker.terminate(); } catch (e) {} }
+    showToast(`OCR-Fehler: ${err.message || err}`);
+  } finally {
+    btn.disabled = false;
+    progressBox.style.display = 'none';
+  }
+}
+
+/* ============================================================================
+   SPLIT-SCREEN-PRÜFANSICHT (MIT GELB MARKIERTEN UNSICHEREN WÖRTERN)
+   ============================================================================ */
+function openSplitScreenReview() {
+  document.getElementById('scannerStepCrop').style.display = 'none';
+  document.getElementById('scannerStepReview').style.display = 'block';
+  focusedReviewRowIndex = 0;
+
+  // Ziel-Set Auswahl füllen
+  const sel = document.getElementById('scannerTargetSetSelect');
+  sel.innerHTML = `<option value="__new__">+ Als neues Vokabel-Set speichern</option>`;
+  if (scannerPresetTargetSetId === '__editor__') {
+    sel.innerHTML = `<option value="__editor__">In aktuelles Editor-Formular übernehmen</option>` + sel.innerHTML;
+    sel.value = '__editor__';
+  }
+  vocabSets.forEach(s => {
+    const opt = document.createElement('option');
+    opt.value = s.id;
+    opt.textContent = `Zu "${s.title}" hinzufügen`;
+    if (s.id === scannerPresetTargetSetId) opt.selected = true;
+    sel.appendChild(opt);
+  });
+
+  document.getElementById('scannerNewSetTitleInput').value =
+    `Buchseite Scan (${new Date().toLocaleDateString('de-DE')})`;
+  toggleScannerNewSetTitle();
+
+  drawReviewSourceCanvas(0);
+  renderReviewRows();
+}
+
+function toggleScannerNewSetTitle() {
+  const val = document.getElementById('scannerTargetSetSelect').value;
+  document.getElementById('scannerNewSetTitleWrap').style.display = val === '__new__' ? 'block' : 'none';
+}
+
+function drawReviewSourceCanvas(highlightIndex = -1) {
+  const canvas = document.getElementById('reviewSourceCanvas');
+  if (!croppedRegionCanvas.width) return;
+  canvas.width = croppedRegionCanvas.width;
+  canvas.height = croppedRegionCanvas.height;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(croppedRegionCanvas, 0, 0);
+
+  scannerSplitLines.forEach((line, index) => {
+    ctx.strokeStyle = index === 0 ? 'rgba(255, 123, 84, 0.75)' : 'rgba(87, 169, 255, 0.8)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(canvas.width * line.top, 0);
+    ctx.lineTo(canvas.width * line.bottom, canvas.height);
+    ctx.stroke();
+  });
+
+  if (highlightIndex >= 0 && reviewRowsData[highlightIndex]) {
+    const row = reviewRowsData[highlightIndex];
+    const pad = 6;
+    const y = Math.max(0, row.y0 - pad);
+    const h = Math.min(canvas.height - y, (row.y1 - row.y0) + pad * 2);
+    const themeStyles = getComputedStyle(document.body);
+    ctx.fillStyle = themeStyles.getPropertyValue('--accent-soft').trim() || 'rgba(84, 199, 133, 0.24)';
+    ctx.fillRect(0, y, canvas.width, h);
+    ctx.strokeStyle = themeStyles.getPropertyValue('--accent').trim() || '#54c785';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(1.5, y, canvas.width - 3, h);
+
+    // Bildausschnitt sanft zur aktiven Zeile scrollen
+    const scroller = document.getElementById('splitImageScroll');
+    const ratio = scroller.scrollHeight / canvas.height;
+    scroller.scrollTo({ top: Math.max(0, y * ratio - 55), behavior: 'smooth' });
+  }
+}
+
+function renderWordsWithYellowHighlights(words) {
+  if (!words || !words.length) return '';
+  return words.map(w => {
+    const safe = escapeHtml(w.text);
+    return w.uncertain ? `<span class="vt-uncertain-word" title="Unsichere OCR-Erkennung – bitte prüfen">${safe}</span>` : safe;
+  }).join(' ');
+}
+
+function isReviewRowIncomplete(row) {
+  return !row.frontWords.map(word => word.text).join(' ').trim() ||
+    !row.backWords.map(word => word.text).join(' ').trim();
+}
+
+function updateReviewRowState(card, row) {
+  const hasUncertain = [...row.frontWords, ...row.backWords].some(word => word.uncertain);
+  card.classList.toggle('has-uncertain', hasUncertain);
+  card.classList.toggle('has-missing', isReviewRowIncomplete(row));
+}
+
+function renderReviewRows() {
+  const container = document.getElementById('reviewRowsContainer');
+  container.innerHTML = '';
+
+  document.getElementById('reviewCountBadge').textContent = `${reviewRowsData.length} Vokabeln`;
+
+  reviewRowsData.forEach((row, idx) => {
+    const card = document.createElement('div');
+    card.className = 'vt-review-row' +
+      (idx === focusedReviewRowIndex ? ' focused' : '');
+    updateReviewRowState(card, row);
+
+    const cols = document.createElement('div');
+    cols.className = 'vt-review-cols';
+
+    const frontCell = document.createElement('div');
+    frontCell.className = 'vt-editable-cell';
+    frontCell.contentEditable = 'true';
+    frontCell.setAttribute('role', 'textbox');
+    frontCell.setAttribute('aria-label', 'Deutsch (Vorderseite)');
+    frontCell.innerHTML = renderWordsWithYellowHighlights(row.frontWords);
+
+    const backCell = document.createElement('div');
+    backCell.className = 'vt-editable-cell';
+    backCell.contentEditable = 'true';
+    backCell.setAttribute('role', 'textbox');
+    backCell.setAttribute('aria-label', 'Fremdsprache (Rückseite)');
+    backCell.innerHTML = renderWordsWithYellowHighlights(row.backWords);
+
+    const onFocusRow = () => {
+      focusedReviewRowIndex = idx;
+      document.querySelectorAll('.vt-review-row').forEach((el, i) => el.classList.toggle('focused', i === idx));
+      drawReviewSourceCanvas(idx);
+    };
+
+    frontCell.addEventListener('focus', onFocusRow);
+    backCell.addEventListener('focus', onFocusRow);
+
+    frontCell.addEventListener('input', () => {
+      const txt = frontCell.innerText.replace(/\s+/g, ' ').trim();
+      row.frontWords = txt ? [{ text: txt, uncertain: false }] : [];
+      updateReviewRowState(card, row);
+      updateReviewWarningCounter();
+    });
+
+    backCell.addEventListener('input', () => {
+      const txt = backCell.innerText.replace(/\s+/g, ' ').trim();
+      row.backWords = txt ? [{ text: txt, uncertain: false }] : [];
+      updateReviewRowState(card, row);
+      updateReviewWarningCounter();
+    });
+
+    cols.append(frontCell, backCell);
+
+    const actions = document.createElement('div');
+    actions.className = 'vt-review-row-actions';
+    actions.innerHTML = `
+      <span class="tabular" style="font-size:0.75rem;color:var(--vt-text-dim);">#${idx + 1}</span>
+      <div style="display:flex;gap:5px;">
+        ${idx > 0 ? `<button type="button" class="vt-btn vt-btn-sm" title="Mit Zeile darüber zusammenführen" onclick="mergeReviewRowUp(${idx})">${vtIcon('arrowUp')}</button>` : ''}
+        <button type="button" class="vt-btn vt-btn-sm" title="Spalten tauschen" onclick="swapSingleReviewRow(${idx})">${vtIcon('swap')}</button>
+        <button type="button" class="vt-btn vt-btn-danger vt-btn-sm" title="Zeile entfernen" onclick="deleteReviewRow(${idx})">${vtIcon('close')}</button>
+      </div>
+    `;
+
+    card.append(cols, actions);
+    container.appendChild(card);
+  });
+  updateReviewWarningCounter();
+}
+
+function updateReviewWarningCounter() {
+  let uncertainTotal = 0;
+  let incompleteTotal = 0;
+  reviewRowsData.forEach(r => {
+    uncertainTotal += [...r.frontWords, ...r.backWords].filter(w => w.uncertain).length;
+    if (isReviewRowIncomplete(r)) incompleteTotal += 1;
+  });
+  const warnBadge = document.getElementById('reviewWarnBadge');
+  warnBadge.textContent = uncertainTotal === 1 ? '1 unsicheres Wort' : `${uncertainTotal} unsichere Wörter`;
+  warnBadge.style.display = uncertainTotal > 0 ? 'inline-flex' : 'none';
+  const missingBadge = document.getElementById('reviewMissingBadge');
+  missingBadge.textContent = incompleteTotal === 1
+    ? '1 unvollständige Zeile'
+    : `${incompleteTotal} unvollständige Zeilen`;
+  missingBadge.style.display = incompleteTotal > 0 ? 'inline-flex' : 'none';
+}
+
+function mergeReviewRowUp(idx) {
+  if (idx <= 0 || idx >= reviewRowsData.length) return;
+  const prev = reviewRowsData[idx - 1];
+  const curr = reviewRowsData[idx];
+  prev.frontWords.push(...curr.frontWords);
+  prev.backWords.push(...curr.backWords);
+  prev.y1 = Math.max(prev.y1, curr.y1);
+  reviewRowsData.splice(idx, 1);
+  renderReviewRows();
+}
+
+function swapSingleReviewRow(idx) {
+  const row = reviewRowsData[idx];
+  if (!row) return;
+  [row.frontWords, row.backWords] = [row.backWords, row.frontWords];
+  renderReviewRows();
+}
+
+function swapAllReviewColumns() {
+  reviewRowsData.forEach(r => {
+    [r.frontWords, r.backWords] = [r.backWords, r.frontWords];
+  });
+  renderReviewRows();
+  showToast('Alle Spalten getauscht.');
+}
+
+function deleteReviewRow(idx) {
+  reviewRowsData.splice(idx, 1);
+  renderReviewRows();
+}
+
+function addReviewRow() {
+  reviewRowsData.push({
+    frontWords: [{ text: '', uncertain: false }],
+    backWords: [{ text: '', uncertain: false }],
+    y0: 0,
+    y1: 30
+  });
+  renderReviewRows();
+}
+
+function commitScannedVocabulary() {
+  const cleanedPairs = reviewRowsData
+    .map(r => ({
+      front: r.frontWords.map(w => w.text).join(' ').trim(),
+      back: r.backWords.map(w => w.text).join(' ').trim()
+    }))
+    .filter(p => p.front || p.back);
+
+  const incompleteCount = cleanedPairs.filter(pair => !pair.front || !pair.back).length;
+  if (incompleteCount) {
+    showToast(incompleteCount === 1
+      ? '1 Zeile hat nur eine Seite. Bitte ergänzen oder löschen.'
+      : `${incompleteCount} Zeilen haben nur eine Seite. Bitte ergänzen oder löschen.`);
+    return;
+  }
+
+  if (!cleanedPairs.length) {
+    showToast('Keine Vokabeln zum Übernehmen vorhanden.');
+    return;
+  }
+
+  const targetVal = document.getElementById('scannerTargetSetSelect').value;
+
+  if (targetVal === '__editor__') {
+    cleanedPairs.forEach(p => addEditorCardRow(p.front, p.back));
+    navigateTo('create-set');
+    showToast(`${cleanedPairs.length} gescannte Vokabeln ins Formular eingefügt!`);
+    return;
+  }
+
+  const newCards = cleanedPairs.map((p, i) => ({
+    id: `scan-${Date.now()}-${i}`,
+    front: p.front,
+    back: p.back,
+    box: 0
+  }));
+
+  if (targetVal === '__new__') {
+    const title = document.getElementById('scannerNewSetTitleInput').value.trim() ||
+      `Buchseite Scan (${new Date().toLocaleDateString('de-DE')})`;
+    const langSel = document.getElementById('ocrLangSelect').value;
+    const backLang = langSel.includes('fra') ? 'Französisch'
+      : langSel.includes('spa') ? 'Spanisch'
+      : langSel.includes('lat') ? 'Latein'
+      : 'Englisch';
+
+    const newSet = {
+      id: `vt-set-${Date.now()}`,
+      title,
+      frontLang: 'Deutsch',
+      backLang,
+      createdAt: new Date().toISOString(),
+      cards: newCards
+    };
+    vocabSets.unshift(newSet);
+    currentSetId = newSet.id;
+  } else {
+    const existing = vocabSets.find(s => s.id === targetVal);
+    if (existing) {
+      existing.cards.push(...newCards);
+      currentSetId = existing.id;
+    }
+  }
+
+  saveSets();
+  showToast(`${newCards.length} Vokabeln erfolgreich übernommen!`);
+  navigateTo('set-detail');
+}
+
+function importAiScannedCards(scannedCards) {
+  const cards = scannedCards
+    .filter(card => typeof card.en === 'string' && card.en.trim() && typeof card.de === 'string' && card.de.trim())
+    .map((card, index) => ({
+      id: `ai-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 6)}`,
+      front: card.en.trim(),
+      back: card.de.trim(),
+      box: 0,
+      phonetic: card.phonetic || '',
+      definition: card.definition || '',
+      example: card.example || '',
+      synonyms: Array.isArray(card.synonyms) ? card.synonyms.filter(item => typeof item === 'string') : [],
+      antonyms: Array.isArray(card.antonyms) ? card.antonyms.filter(item => typeof item === 'string') : [],
+      notes: card.notes || ''
+    }));
+
+  if (!cards.length) {
+    showToast('Keine vollständigen KI-Vokabelpaare zum Übernehmen vorhanden.');
+    return;
+  }
+
+  if (scannerPresetTargetSetId === '__editor__') {
+    cards.forEach(card => addEditorCardRow(card.front, card.back, card.id, card.box, card));
+    navigateTo('create-set');
+    showToast(`${cards.length} KI-Vokabeln in den Set-Editor übernommen. Speichere das Set, um sie dauerhaft zu sichern.`);
+    return;
+  }
+
+  let targetSet = vocabSets.find(set => set.id === scannerPresetTargetSetId);
+  if (targetSet) {
+    targetSet.cards.push(...cards);
+    currentSetId = targetSet.id;
+  } else {
+    targetSet = {
+      id: `vt-set-${Date.now()}`,
+      title: `KI-Buchscan (${new Date().toLocaleDateString('de-DE')})`,
+      frontLang: 'Englisch',
+      backLang: 'Deutsch',
+      createdAt: new Date().toISOString(),
+      cards
+    };
+    vocabSets.unshift(targetSet);
+    currentSetId = targetSet.id;
+  }
+
+  saveSets();
+  renderLibrary();
+  navigateTo('set-detail');
+  showToast(`${cards.length} KI-Vokabeln in „${targetSet.title}“ übernommen.`);
+}
+
+/* ============================================================================
+   STATISTIK, BACKUP & SPRACHAUSGABE
+   ============================================================================ */
+function renderStatsScreen() {
+  const total = vocabSets.reduce((sum, s) => sum + s.cards.length, 0);
+  const mastered = vocabSets.reduce((sum, s) => sum + s.cards.filter(c => (c.box || 0) >= 2).length, 0);
+  document.getElementById('statTotalCards').textContent = total;
+  document.getElementById('statMasteredCards').textContent = mastered;
+  document.getElementById('statStreakDays').textContent = userStats.streak || 1;
+}
+
+function exportAllSetsBackup() {
+  const blob = new Blob([JSON.stringify(vocabSets, null, 2)], { type: 'application/json' });
+  downloadFile(blob, `VokabelStudio_Backup_${new Date().toISOString().slice(0, 10)}.json`);
+  showToast('Komplettes Backup gespeichert.');
+}
+
+function importSetsBackup(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      const list = Array.isArray(parsed) ? parsed : (parsed && parsed.cards ? [parsed] : null);
+      if (!list) throw new Error('Ungültiges Format');
+      list.forEach(s => {
+        if (s.title && Array.isArray(s.cards)) {
+          vocabSets.unshift({
+            ...s,
+            id: `vt-imp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+          });
+        }
+      });
+      saveSets();
+      renderLibrary();
+      renderStatsScreen();
+      showToast('Backup erfolgreich importiert!');
+    } catch (err) {
+      showToast('JSON-Datei konnte nicht gelesen werden.');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+function speakText(text, langName) {
+  if (!('speechSynthesis' in window) || !text) return;
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  const langMap = {
+    'Englisch': 'en-GB',
+    'Deutsch': 'de-DE',
+    'Französisch': 'fr-FR',
+    'Spanisch': 'es-ES',
+    'Latein': 'it-IT'
+  };
+  utter.lang = langMap[langName] || 'en-GB';
+  utter.rate = 0.95;
+  window.speechSynthesis.speak(utter);
+}
+
+function downloadFile(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function escapeAttr(str) {
+  return escapeHtml(str).replace(/'/g, '&#39;');
+}
+
+function initializeUiTheme() {
+  const validThemes = ['standard', 'glass', 'paper', 'neumorph', 'brutalism', 'clay'];
+  let savedTheme = 'glass';
+  try {
+    savedTheme = localStorage.getItem('tt_ui_style') || 'glass';
+  } catch (error) {
+    console.error('Theme preference could not be read:', error);
+  }
+
+  if (savedTheme === 'emerald') {
+    savedTheme = 'glass';
+    try {
+      localStorage.setItem('tt_ui_style', savedTheme);
+    } catch (error) {
+      console.error('Legacy theme preference could not be updated:', error);
+    }
+  }
+  if (!validThemes.includes(savedTheme)) savedTheme = 'glass';
+  document.getElementById(`style-${savedTheme}`).checked = true;
+
+  document.querySelectorAll('input[name="ui-style"]').forEach(themeInput => {
+    themeInput.addEventListener('change', () => {
+      if (!themeInput.checked) return;
+      try {
+        localStorage.setItem('tt_ui_style', themeInput.value);
+      } catch (error) {
+        console.error('Theme preference could not be saved:', error);
+        showToast('Der Stil konnte nicht dauerhaft gespeichert werden.');
+      }
+    });
+  });
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  initializeUiTheme();
+  loadAppData();
+  setupFlashcardInteractions();
+  updateFlashcardSettingsUI();
+  setupCropperInteractions();
+  renderLibrary();
+
+  document.addEventListener('click', event => {
+    if (!document.getElementById('appSwitcher').contains(event.target)) closeAppSwitcher();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') closeAppSwitcher();
+  });
+});
+</script>
+<script src="ai-scanner.js"></script>
+</body>
+</html>
